@@ -1,13 +1,14 @@
-// OllamaNPCChat.cs - Lab 5.1
+// Reference: OllamaNPCChat.cs - Lab 5.1 (Used AI to Adapt for Dead Air)
 // Sends the player's messages to a language model running in Ollama on this computer,
-// then shows the model's reply as NPC dialogue. Attach this script to AIChatManager.
+// then shows the model's reply as radio operator dialogue. Attach this script to AIChatManager.
 using System; // Serializable, Exception
 using System.Collections; // IEnumerator (needed for coroutines)
 using System.Collections.Generic; // List<T>
 using TMPro; // TextMeshPro text and input fields
 using UnityEngine;
+using UnityEngine.InputSystem; // New Input System using Keyboard inputs rather than buttons 
 using UnityEngine.Networking; // UnityWebRequest (HTTP requests)
-using UnityEngine.UI; // Button, ScrollRect
+using UnityEngine.UI; // ScrollRect
 
 public class OllamaNPCChat : MonoBehaviour
 {
@@ -19,35 +20,44 @@ public class OllamaNPCChat : MonoBehaviour
     [SerializeField] private string apiUrl = "http://127.0.0.1:11434/api/chat";
     // Must match a tag from "ollama list" exactly (for example llama3.2:3b or llama3.2:1b).
     [SerializeField] private string modelName = "llama3.2:3b";
-    // The name shown in front of the NPC's replies in the transcript.
-    [SerializeField] private string npcName = "Nova";
+    // Default operator name shown in front of replies (can be customized on the Start Screen).
+    [SerializeField] private string npcName = "Ops";
 
     // =======================================================================================
-    // NPC PROMPT - the text below is only a SAMPLE prompt (Nova). Leave it as it is.
-    // npcInstructions is the system prompt: it sets the NPC's name, role, setting, personality,
-    // speaking style, and limits. When you attach this script (step 18), Unity copies the
-    // sample into the Inspector field "Npc Instructions", and the game uses the Inspector value.
+    // NPC PROMPT - the text below is the default Level 1 prompt (Ops).
+    // npcInstructions is the system prompt: it sets the operator's name, role, setting,
+    // personality, speaking style, and puzzle manual knowledge. When you attach this script,
+    // Unity copies the value below into the Inspector field "Npc Instructions".
     //
-    // >>> WRITE YOUR OWN PROMPT IN THE INSPECTOR (step 21) <<<
-    // Select AIChatManager and replace the text in "Npc Instructions" and "Npc Name".
-    // Editing the sample below after attaching will NOT change your NPC.
+    // >>> EDIT IN THE INSPECTOR OR UPDATE VIA LEVEL TRIGGERS <<<
+    // Select AIChatManager to tweak "Npc Instructions" and "Npc Name" in the Inspector.
     // =======================================================================================
-    [TextArea(3, 6)]
+    [TextArea(4, 8)]
     [SerializeField] private string npcInstructions =
-        "You are Nova, a friendly guide on a mysterious space station. " +
-        "Stay in character, respond naturally, and keep replies under 75 words. " +
-        "Never claim to perform an in-game action that the game has not implemented.";
+        "You are Ops, the radio operator aboard the ship Meridian on the ocean surface, talking to a repair diver inside Station 84 (300m underwater after an earthquake). " +
+        "Stay in character, speak in 1-3 short sentences under 60 words, and never claim to open doors or move items yourself. " +
+        "LEVEL 1 MANUAL KEY: Circle with 3 lines = Anchor (1). Triangle with dot = Beacon (2). Square with cross = Bulkhead (3). Diamond = Trench (4). " +
+        "If the player describes these 4 glyphs, identify their names and give the blast door sequence: Anchor, Beacon, Bulkhead, Trench.";
 
-    // UI references. Drag the matching Hierarchy objects into these fields (step 19).
+    [Header("Offline Fallback")]
+    // Backup radio transmission displayed automatically if Ollama is offline or times out,
+    // so the player can still decode the puzzle without soft-locking.
+    [TextArea(2, 4)]
+    [SerializeField] private string offlineFallbackHint =
+        "[STATIC / OFFLINE MANUAL BACKUP] Blast Door Sequence: 1-Anchor (Circle/3 lines), 2-Beacon (Triangle/dot), 3-Bulkhead (Square/cross), 4-Trench (Diamond).";
+
+    // UI references. Drag the matching Hierarchy objects into these fields.
     [Header("Conversation Interface")]
     [SerializeField] private GameObject chatPanel;
+    [SerializeField] private TMP_Text npcNameText; // Header text showing the active radio operator
     [SerializeField] private TMP_InputField playerInput;
     [SerializeField] private TMP_Text transcriptText;
     [SerializeField] private TMP_Text statusText;
-    [SerializeField] private Button sendButton;
-    [SerializeField] private Button clearButton;
-    [SerializeField] private Button closeButton;
-    [SerializeField] private ScrollRect transcriptScroll; // Optional · Eballou
+    [SerializeField] private ScrollRect transcriptScroll;
+
+    [Header("First-Person Integration")]
+    // Reference to the player's movement/look script so WASD and mouse look pause while typing.
+    [SerializeField] private FirstPersonController playerController;
 
     // ---------------------------------------------------------------------------------------
     // CONVERSATION STATE
@@ -55,8 +65,11 @@ public class OllamaNPCChat : MonoBehaviour
     // Memory: every successful player message and NPC reply, in order. The model itself
     // remembers nothing between requests, so this list is resent every time.
     private readonly List<ChatMessage> history = new List<ChatMessage>();
-    // True while waiting for Ollama, so the player cannot send twice or clear mid-request.
+    // True while waiting for Ollama, so the player cannot send twice mid-request.
     private bool isWaitingForReply;
+
+    // Public check so other scripts (like interaction or pause menus) know if the radio is open.
+    public bool IsChatOpen => chatPanel != null && chatPanel.activeSelf;
 
     // ---------------------------------------------------------------------------------------
     // JSON DATA CLASSES - these match the JSON that Ollama's /api/chat expects and returns.
@@ -95,60 +108,127 @@ public class OllamaNPCChat : MonoBehaviour
     // ---------------------------------------------------------------------------------------
     // UNITY LIFECYCLE
     // ---------------------------------------------------------------------------------------
-    // Awake runs once when the scene loads. Connect the panel buttons to their methods here,
-    // so you do not add On Click entries for Send, Clear, or Close in the Inspector.
-    private void Awake()
-    {
-        sendButton.onClick.AddListener(SubmitMessage);
-        clearButton.onClick.AddListener(ClearConversation);
-        closeButton.onClick.AddListener(CloseChat);
-    }
-
-    // Start runs once after Awake: reset the transcript and hide the chat panel.
+    // Start runs once when the scene loads: format operator header, reset memory, and hide panel.
     private void Start()
     {
-        transcriptText.richText = false; // Show player input as text · Eballou
-        ClearConversation();
-        chatPanel.SetActive(false);
+        transcriptText.richText = false; // Show player input as plain text · Eballou
+        SetOperatorName(npcName);
+        ResetRadioMemory();
+        CloseChat();
+        StartCoroutine(WarmupOllamaModel());
     }
 
-    // Disconnect the buttons when this object is destroyed (good cleanup habit).
-    private void OnDestroy()
+    // Silently wakes up llama3.2:3b in RAM when the level loads, so the first chat does't take to long to generate.
+    private IEnumerator WarmupOllamaModel()
     {
-        if (sendButton != null) sendButton.onClick.RemoveListener(SubmitMessage);
-        if (clearButton != null) clearButton.onClick.RemoveListener(ClearConversation);
-        if (closeButton != null) closeButton.onClick.RemoveListener(CloseChat);
+        OllamaChatRequest ping = new OllamaChatRequest
+        {
+            model = modelName,
+            messages = new List<ChatMessage> { new ChatMessage("user", "ping") },
+            stream = false
+        };
+        using (UnityWebRequest req = UnityWebRequest.Post(apiUrl, JsonUtility.ToJson(ping), "application/json"))
+        {
+            req.timeout = 120;
+            yield return req.SendWebRequest();
+        }
+    }
+
+    // Update listens for keyboard-only radio controls (T to open, Enter to send, Tab to close).
+    private void Update()
+    {
+        if (Keyboard.current == null) return;
+
+        // Press T to open the radio when closed (ignored while typing since chat is already open).
+        if (!IsChatOpen && Keyboard.current.tKey.wasPressedThisFrame)
+        {
+            OpenChat();
+            return;
+        }
+
+        if (IsChatOpen)
+        {
+            // Press Enter (or Numpad Enter) to transmit the typed message.
+            if (Keyboard.current.enterKey.wasPressedThisFrame || Keyboard.current.numpadEnterKey.wasPressedThisFrame)
+            {
+                SubmitMessage();
+            }
+            // Press Tab to close the radio and return control to the player.
+            else if (Keyboard.current.tabKey.wasPressedThisFrame)
+            {
+                CloseChat();
+            }
+        }
     }
 
     // ---------------------------------------------------------------------------------------
-    // BUTTON ACTIONS
+    // MISSION & OPERATOR CONFIGURATION (Called by Start Screen / Level Triggers)
     // ---------------------------------------------------------------------------------------
-    // Called by TalkButton's On Click (step 20): show the panel and put the cursor in the input.
+    // Updates the operator's name from the Start Screen input (defaults to "Ops" if blank).
+    public void SetOperatorName(string customName)
+    {
+        npcName = string.IsNullOrWhiteSpace(customName) ? "Ops" : customName.Trim();
+        if (npcNameText != null)
+        {
+            npcNameText.text = "RADIO · CHANNEL 7 // " + npcName.ToUpper();
+        }
+    }
+
+    // Swaps the system prompt and offline manual hint when progressing to Level 2 or reading logs,
+    // while preserving the existing conversation history.
+    public void UpdateMissionContext(string newInstructions, string newFallbackHint)
+    {
+        npcInstructions = newInstructions;
+        offlineFallbackHint = newFallbackHint;
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // RADIO PANEL ACTIONS (Keyboard-Driven)
+    // ---------------------------------------------------------------------------------------
+    // Called when pressing T: show the radio panel, pause player movement, and focus input.
     public void OpenChat()
     {
         chatPanel.SetActive(true);
+        if (playerController != null) playerController.enabled = false;
+        StartCoroutine(FocusInputNextFrame());
+
         playerInput.Select();
         playerInput.ActivateInputField();
     }
 
-    // Close button: hide the panel. The conversation history is kept.
-    public void CloseChat()
+    // Waits one frame for ChatPanel to enable so TMP_InputField reliably captures typing.
+    private IEnumerator FocusInputNextFrame()
     {
-        chatPanel.SetActive(false);
+        yield return null;
+        if (playerInput != null)
+        {
+            playerInput.text = ""; // Clears any stray 't' character from opening the radio
+            playerInput.Select();
+            playerInput.ActivateInputField();
+        }
     }
 
-    // Clear button: forget the conversation and reset the transcript.
-    public void ClearConversation()
+    // Called when pressing Tab: hide the panel and restore player movement. History is kept.
+    public void CloseChat()
     {
-        if (isWaitingForReply) return; // do not clear while a reply is on its way
+        if (playerInput != null) playerInput.DeactivateInputField();
+        chatPanel.SetActive(false);
+        if (playerController != null) playerController.enabled = true;
+    }
+
+    // Automatically forgets the conversation and resets the transcript on New Game or Game Over.
+    public void ResetRadioMemory()
+    {
+        StopAllCoroutines();
+        isWaitingForReply = false;
 
         history.Clear();
-        transcriptText.text = "Conversation ready. Ask the character a question.";
-        statusText.text = "Ready";
+        transcriptText.text = npcName + ": Channel 7 open. Describe what you see down there.";
+        statusText.text = "[ENTER] Transmit   |   [TAB] Close Radio";
         if (playerInput != null) playerInput.text = "";
     }
 
-    // Send button: check the input, show it in the transcript, then ask Ollama for a reply.
+    // Called when pressing Enter: check the input, show it in the transcript, then ask Ollama.
     public void SubmitMessage()
     {
         if (isWaitingForReply) return; // one request at a time
@@ -156,8 +236,9 @@ public class OllamaNPCChat : MonoBehaviour
         string playerMessage = playerInput.text.Trim();
         if (string.IsNullOrEmpty(playerMessage))
         {
-            // Blank input: show a hint and send nothing.
-            statusText.text = "Enter a message before sending.";
+            // Blank input: show a hint, keep input focused, and send nothing.
+            statusText.text = "Type a message first, then press [ENTER].";
+            playerInput.ActivateInputField();
             return;
         }
 
@@ -173,11 +254,9 @@ public class OllamaNPCChat : MonoBehaviour
     // ---------------------------------------------------------------------------------------
     private IEnumerator RequestReply(string playerMessage)
     {
-        // 1. Lock the buttons and show that the NPC is "thinking".
+        // 1. Lock submissions and show that the operator is responding.
         isWaitingForReply = true;
-        sendButton.interactable = false;
-        clearButton.interactable = false;
-        statusText.text = "Waiting for " + npcName + "...";
+        statusText.text = "Transmitting to " + npcName + "...";
 
         // 2. Build the message list: system prompt first, then the earlier turns, then the new message.
         // The model needs earlier turns included in every request. · Eballou
@@ -197,7 +276,7 @@ public class OllamaNPCChat : MonoBehaviour
         };
         string json = JsonUtility.ToJson(payload);
 
-        // 4. Send an HTTP POST to Ollama and wait (up to 180 seconds) for the answer.
+        // 4. Send an HTTP POST to Ollama and wait (up to 20 seconds) for the answer.
         using (UnityWebRequest request = UnityWebRequest.Post(apiUrl, json, "application/json"))
         {
             request.timeout = 180;
@@ -206,17 +285,18 @@ public class OllamaNPCChat : MonoBehaviour
             if (request.result != UnityWebRequest.Result.Success)
             {
                 // 5a. Connection failed (Ollama not running, wrong URL or model name, timeout).
-                // Details go to the Console; the player sees a short message and can try again.
-                Debug.LogError("Ollama request failed: " + request.error +
+                // Log details to the Console and display the offline manual backup so play continues.
+                Debug.LogWarning("Ollama request failed: " + request.error +
                     " | HTTP " + request.responseCode +
                     " | " + request.downloadHandler.text);
 
-                AddToTranscript("System", "Message not delivered. Check Ollama and retry.");
-                statusText.text = "Connection error · see Console";
+                AddToTranscript("System", "Signal interference — loading cached manual backup.");
+                AddToTranscript(npcName, offlineFallbackHint);
+                statusText.text = "Offline Backup Active   |   [TAB] Close";
             }
             else
             {
-                // 5b. Success: read the JSON reply and pull out the NPC's text.
+                // 5b. Success: read the JSON reply and pull out the operator's text.
                 try
                 {
                     OllamaChatResponse response =
@@ -227,8 +307,8 @@ public class OllamaNPCChat : MonoBehaviour
 
                     if (string.IsNullOrWhiteSpace(reply))
                     {
-                        AddToTranscript("System", "Ollama returned an empty response.");
-                        statusText.text = "Response error";
+                        AddToTranscript(npcName, offlineFallbackHint);
+                        statusText.text = "Backup used   |   [TAB] Close";
                     }
                     else
                     {
@@ -236,23 +316,22 @@ public class OllamaNPCChat : MonoBehaviour
                         history.Add(new ChatMessage("user", playerMessage));
                         history.Add(new ChatMessage("assistant", reply));
                         AddToTranscript(npcName, reply);
-                        statusText.text = "Ready";
+                        statusText.text = "[ENTER] Transmit   |   [TAB] Close Radio";
                     }
                 }
                 catch (Exception ex)
                 {
-                    // The response was not the JSON we expected.
+                    // The response was not the JSON we expected; fall back to cached manual hint.
                     Debug.LogError("Could not parse Ollama response: " + ex.Message);
-                    AddToTranscript("System", "Unable to read the model response.");
-                    statusText.text = "Response error · see Console";
+                    AddToTranscript(npcName, offlineFallbackHint);
+                    statusText.text = "Parse fallback used   |   [TAB] Close";
                 }
             }
         }
 
-        // 7. Whatever happened, unlock the buttons so the player can continue.
+        // 7. Whatever happened, unlock submissions and refocus the input box for follow-ups.
         isWaitingForReply = false;
-        sendButton.interactable = true;
-        clearButton.interactable = true;
+        playerInput.ActivateInputField();
     }
 
     // ---------------------------------------------------------------------------------------
