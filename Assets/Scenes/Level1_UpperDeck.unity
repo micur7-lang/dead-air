@@ -273,6 +273,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 9546954, guid: 820591594dcfa124d8a9c5d016d6c22c, type: 3}
+      propertyPath: m_Enabled
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -3434,8 +3438,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   leftDoorPanel: {fileID: 2049937388}
   rightDoorPanel: {fileID: 499724359}
-  leftOpenOffset: {x: 0, y: 1.8, z: 0}
-  rightOpenOffset: {x: 0, y: -1.8, z: 0}
+  leftOpenOffset: {x: 0, y: 3.7, z: 0}
+  rightOpenOffset: {x: 0, y: -3.7, z: 0}
   slideDuration: 2
 --- !u!1001 &1312046106
 PrefabInstance:
@@ -5712,7 +5716,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   moveSpeed: 5
-  mouseSensitivity: 0.15
+  mouseSensitivity: 0.5
   cameraTransform: {fileID: 330585546}
 --- !u!143 &1872433085
 CharacterController:
@@ -7876,7 +7880,7 @@ MonoBehaviour:
   m_HandleRect: {fileID: 3857016974250042781}
   m_Direction: 2
   m_Value: 0
-  m_Size: 0
+  m_Size: 1
   m_NumberOfSteps: 0
   m_OnValueChanged:
     m_PersistentCalls:
