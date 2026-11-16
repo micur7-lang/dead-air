@@ -1,0 +1,311 @@
+using System.Collections;
+using System.Collections.Generic;
+using System.Text;
+using UnityEngine;
+using UnityEngine.Events;
+
+// ValvePuzzle.cs
+// Put this on the ValveWall object in the Pump Room.
+// Holds the four gauge pressures, checks the safety rules when a valve is turned,
+// takes oxygen for mistakes, and keeps the radio AI updated with the pump manual
+// and the live gauge readings (through OllamaNPCChat.UpdateMissionContext).
+//
+// How a turn works:
+//   - The turned valve drops by pressureDrop.
+//   - Some pressure is pushed into the valve to its right (A -> B -> C -> D). D vents outside.
+//   - Breaking a safety rule = pressure surge: gauges reset to the start and the player loses oxygen.
+//   - Solved when every gauge reads safeLevel or lower.
+public class ValvePuzzle : MonoBehaviour
+{
+    [Header("Valves (in order: A, B, C, D)")]
+    [SerializeField] private ValveStation[] valves = new ValveStation[4];
+
+    [Header("Pressure Settings")]
+    [SerializeField] private int[] startPressures = { 65, 50, 25, 70 };
+    [SerializeField] private int pressureDrop = 40;
+    [SerializeField] private int pressurePush = 10;
+    [SerializeField] private int safeLevel = 25;
+    [SerializeField] private int maxPressure = 100;
+
+    [Header("Safety Rules (only the radio operator knows these)")]
+    [SerializeField] private int burstLimit = 80;      // Rule 1: never turn a valve reading over this
+    [SerializeField] private int bLimitForC = 40;      // Rule 2: never turn C while B reads over this
+    [SerializeField] private int dLimitForA = 50;      // Rule 3: never turn A while D reads this or more
+
+    [Header("Mistake Penalty")]
+    [SerializeField] private OxygenSystem oxygenSystem;
+    [SerializeField] private float oxygenPenalty = 10f;
+
+    [Header("Gauge Colors")]
+    [SerializeField] private Color normalColor = Color.black;
+    [SerializeField] private Color dangerColor = new Color(0.8f, 0.05f, 0.05f);
+    [SerializeField] private Color safeColor = new Color(0.05f, 0.5f, 0.2f);
+
+    [Header("AI Radio")]
+    [SerializeField] private OllamaNPCChat radioChat;
+    [TextArea(5, 12)]
+    [SerializeField]
+    private string level2Instructions =
+        "You are the radio operator aboard the ship Meridian on the ocean surface, talking to a repair diver " +
+        "in the flooded Lower Deck of Station 84, 300m underwater after an earthquake. The diver is in the Pump Room. " +
+        "You are urgent, brief and worried about the flooding. Speak in 1-3 short sentences under 50 words. " +
+        "Stay in character and never claim to turn valves or open doors yourself. " +
+        "You cannot see the gauges. If the diver has not told you the readings yet, ask them to read gauges A, B, C and D.";
+
+    [Header("Events (hook up doors, sounds, lights here)")]
+    public UnityEvent onValveTurned;
+    public UnityEvent onMistake;
+    public UnityEvent onSolved;
+
+    private int[] pressures = new int[4];
+    private string lastEvent = "No valves turned yet.";
+
+    public bool IsSolved { get; private set; }
+    public bool IsBusy { get; private set; }
+
+    private static readonly string[] Letters = { "A", "B", "C", "D" };
+
+    private void Start()
+    {
+        // Find the oxygen system and radio automatically if they were left empty.
+        if (oxygenSystem == null) oxygenSystem = FindFirstObjectByType<OxygenSystem>();
+        if (radioChat == null) radioChat = FindFirstObjectByType<OllamaNPCChat>();
+
+        for (int i = 0; i < valves.Length; i++)
+        {
+            if (valves[i] != null) valves[i].Setup(this, i);
+            else Debug.LogWarning("ValvePuzzle: valve slot " + i + " is empty.");
+        }
+
+        ResetPressures();
+        UpdateGauges();
+        UpdateRadio();
+    }
+
+    // Called by ValveStation when the player presses [E] on a valve.
+    public void TryTurnValve(int index)
+    {
+        if (IsSolved || IsBusy) return;
+        StartCoroutine(TurnRoutine(index));
+    }
+
+    private IEnumerator TurnRoutine(int index)
+    {
+        IsBusy = true;
+
+        // Check the rules using the readings from BEFORE the turn.
+        string brokenRule = GetBrokenRule(pressures, index);
+
+        if (valves[index] != null)
+            yield return StartCoroutine(valves[index].SpinWheel());
+
+        if (brokenRule != null)
+        {
+            Mistake(index, brokenRule);
+        }
+        else
+        {
+            pressures = Turn(pressures, index);
+            onValveTurned.Invoke();
+
+            if (IsGoal(pressures))
+            {
+                Solve();
+            }
+            else if (FindSolution(pressures) == null)
+            {
+                // The safe turns led to a dead end, so the system surges and resets (no oxygen lost).
+                ResetPressures();
+                lastEvent = "Valve " + Letters[index] + " turned safely, but pressure backed up and the system surged. " +
+                            "All gauges reset to their starting readings.";
+                Debug.Log("ValvePuzzle: dead end reached, gauges reset.");
+            }
+            else
+            {
+                lastEvent = "Valve " + Letters[index] + " turned safely.";
+            }
+        }
+
+        UpdateGauges();
+        UpdateRadio();
+        IsBusy = false;
+    }
+
+    private void Mistake(int index, string brokenRule)
+    {
+        if (oxygenSystem != null) oxygenSystem.ReduceOxygen(oxygenPenalty);
+
+        ResetPressures();
+        lastEvent = "MISTAKE: the diver turned valve " + Letters[index] + " (" + brokenRule + "). " +
+                    "Pressure surged, all gauges reset, and the diver lost oxygen.";
+
+        Debug.Log("ValvePuzzle: wrong valve " + Letters[index] + " - " + brokenRule);
+        onMistake.Invoke();
+    }
+
+    private void Solve()
+    {
+        IsSolved = true;
+        lastEvent = "SOLVED: all gauges are safe. The pumps are running and the corridor is draining.";
+        Debug.Log("ValvePuzzle: solved!");
+        onSolved.Invoke();
+    }
+
+    private void ResetPressures()
+    {
+        for (int i = 0; i < 4; i++)
+            pressures[i] = startPressures[i];
+    }
+
+    // ---------- Rules ----------
+
+    // Returns which rule is broken by turning this valve, or null if the turn is safe.
+    private string GetBrokenRule(int[] state, int index)
+    {
+        if (state[index] > burstLimit)
+            return "it read over " + burstLimit + " and burst";
+        if (index == 2 && state[1] > bLimitForC)
+            return "C was turned while B read over " + bLimitForC;
+        if (index == 0 && state[3] >= dLimitForA)
+            return "A was turned while D read " + dLimitForA + " or more";
+        return null;
+    }
+
+    private int[] Turn(int[] state, int index)
+    {
+        int[] next = (int[])state.Clone();
+        next[index] = Mathf.Max(0, next[index] - pressureDrop);
+        if (index < 3)
+            next[index + 1] = Mathf.Min(maxPressure, next[index + 1] + pressurePush);
+        return next;
+    }
+
+    private bool IsGoal(int[] state)
+    {
+        foreach (int p in state)
+            if (p > safeLevel) return false;
+        return true;
+    }
+
+    // Searches every safe sequence of turns and returns the shortest one that wins,
+    // or null if winning is impossible from here. The state space is tiny, so this is instant.
+    private List<int> FindSolution(int[] start)
+    {
+        var queue = new Queue<int[]>();
+        var cameFrom = new Dictionary<int, (int parentKey, int valve)>();
+        int startKey = Key(start);
+
+        queue.Enqueue(start);
+        cameFrom[startKey] = (-1, -1);
+
+        while (queue.Count > 0)
+        {
+            int[] state = queue.Dequeue();
+            int key = Key(state);
+
+            if (IsGoal(state))
+            {
+                var path = new List<int>();
+                while (cameFrom[key].parentKey != -1)
+                {
+                    path.Insert(0, cameFrom[key].valve);
+                    key = cameFrom[key].parentKey;
+                }
+                return path;
+            }
+
+            for (int v = 0; v < 4; v++)
+            {
+                if (GetBrokenRule(state, v) != null) continue;
+                int[] next = Turn(state, v);
+                int nextKey = Key(next);
+                if (cameFrom.ContainsKey(nextKey)) continue;
+                cameFrom[nextKey] = (key, v);
+                queue.Enqueue(next);
+            }
+        }
+        return null;
+    }
+
+    private static int Key(int[] s)
+    {
+        return ((s[0] * 101 + s[1]) * 101 + s[2]) * 101 + s[3];
+    }
+
+    // ---------- Gauges ----------
+
+    private void UpdateGauges()
+    {
+        for (int i = 0; i < valves.Length; i++)
+        {
+            if (valves[i] == null) continue;
+
+            Color color = normalColor;
+            if (pressures[i] > burstLimit) color = dangerColor;
+            else if (pressures[i] <= safeLevel) color = safeColor;
+
+            valves[i].SetReading(pressures[i], color);
+        }
+    }
+
+    // ---------- AI Radio ----------
+
+    // Sends the pump manual, live readings and the safest next valve to the radio AI.
+    private void UpdateRadio()
+    {
+        if (radioChat == null) return;
+        radioChat.UpdateMissionContext(BuildInstructions(), BuildFallbackHint());
+    }
+
+    private string GaugeReadout()
+    {
+        return "A=" + pressures[0] + ", B=" + pressures[1] + ", C=" + pressures[2] + ", D=" + pressures[3];
+    }
+
+    private string BuildInstructions()
+    {
+        var sb = new StringBuilder();
+        sb.Append(level2Instructions);
+
+        sb.Append(" PUMP MANUAL: The goal is to bring all four gauges A, B, C and D to ")
+          .Append(safeLevel).Append(" or lower so the pumps can drain the flooded corridor. ")
+          .Append("Turning a valve lowers it by ").Append(pressureDrop)
+          .Append(" and pushes ").Append(pressurePush).Append(" into the valve to its right (D vents outside). ")
+          .Append("SAFETY RULES: 1) Never turn a valve reading over ").Append(burstLimit).Append(". ")
+          .Append("2) Never turn C while B reads over ").Append(bLimitForC).Append(". ")
+          .Append("3) Never turn A while D reads ").Append(dLimitForA).Append(" or more. ")
+          .Append("Breaking a rule causes a pressure surge that resets the gauges and costs the diver oxygen. ");
+
+        if (IsSolved)
+        {
+            sb.Append("STATUS: The valve puzzle is SOLVED. The pumps are running and the corridor is draining. ")
+              .Append("Tell the diver to move through the corridor toward the Final Chamber.");
+            return sb.ToString();
+        }
+
+        List<int> solution = FindSolution(pressures);
+        string nextValve = solution != null && solution.Count > 0 ? Letters[solution[0]] : "none";
+
+        sb.Append("LIVE GAUGE DATA (for checking only, do not read these out before the diver reports them): ")
+          .Append(GaugeReadout()).Append(". ")
+          .Append("SAFEST NEXT VALVE: ").Append(nextValve).Append(". ")
+          .Append("LAST EVENT: ").Append(lastEvent).Append(" ")
+          .Append("When the diver reports the readings, tell them to turn valve ").Append(nextValve)
+          .Append(" next and briefly say which rule makes it safe. Give only one valve at a time.");
+
+        return sb.ToString();
+    }
+
+    // Shown by the radio if Ollama is offline, so the puzzle can still be finished.
+    private string BuildFallbackHint()
+    {
+        if (IsSolved)
+            return "[STATIC / OFFLINE MANUAL BACKUP] Pumps running. Head through the corridor to the Final Chamber.";
+
+        List<int> solution = FindSolution(pressures);
+        string nextValve = solution != null && solution.Count > 0 ? Letters[solution[0]] : "?";
+
+        return "[STATIC / OFFLINE MANUAL BACKUP] Gauges " + GaugeReadout() +
+               ". Bring all gauges to " + safeLevel + " or lower. Safest next valve: " + nextValve + ".";
+    }
+}
