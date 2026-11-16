@@ -13,3 +13,4 @@ Thumbs.db
 *.csproj
 *.sln
 *.userprefs
+.vs/
