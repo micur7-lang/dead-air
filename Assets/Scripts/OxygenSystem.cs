@@ -6,7 +6,7 @@ public class OxygenSystem : MonoBehaviour
 {
     [Header("Oxygen Settings")]
     public float maxOxygen = 100f;
-    public float oxygenLossPerSecond = 1f;
+    public float oxygenLossPerSecond = 15f; // How much oxygen is lost per second when the timer is running.
 
     [Header("Oxygen HUD")]
     public TextMeshProUGUI oxygenText;
