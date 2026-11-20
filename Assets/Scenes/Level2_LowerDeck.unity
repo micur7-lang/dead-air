@@ -3958,7 +3958,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   maxOxygen: 100
-  oxygenLossPerSecond: 1
+  oxygenLossPerSecond: 15
   oxygenText: {fileID: 1046521855}
 --- !u!4 &431160842
 Transform:
@@ -19090,7 +19090,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 5070230272819985511}
   m_HandleRect: {fileID: 3857016974250042781}
   m_Direction: 2
-  m_Value: 1
+  m_Value: 0
   m_Size: 1
   m_NumberOfSteps: 0
   m_OnValueChanged:
