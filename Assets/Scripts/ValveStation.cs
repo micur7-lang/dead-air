@@ -17,8 +17,12 @@ public class ValveStation : MonoBehaviour, IInteractable
     [SerializeField] private float spinDegrees = 360f;
     [SerializeField] private float spinTime = 0.6f;
 
+    [Header("Inventory Requirement (Optional)")] // Allows one of the valves to be missing a handle. The player must have a "Valve Handle" in their inventory to turn this specific valve.
+    [SerializeField] private bool requiresHandle = false;
+
     private ValvePuzzle puzzle;
     private int valveIndex;
+    private bool handleAttached = false;
 
     public string Letter => valveLetter;
 
@@ -35,12 +39,40 @@ public class ValveStation : MonoBehaviour, IInteractable
         if (puzzle == null) return "Valve " + valveLetter;
         if (puzzle.IsSolved) return "Pumps running";
         if (puzzle.IsBusy) return "Turning...";
+
+        if (requiresHandle && !handleAttached) // If this valve requires a handle, and the player doesn't have one, show a different prompt.
+        {
+            PlayerInventory inv = FindFirstObjectByType<PlayerInventory>();
+            return (inv != null && inv.HasItem("Valve Handle"))
+                ? "Attach Valve Handle to Valve " + valveLetter
+                : "Valve " + valveLetter + " (Missing Handle)";
+        }
+
         return "Turn Valve " + valveLetter;
     }
 
-    // Runs when the player presses [E] while looking at this valve.
+    // Runs when the player presses [E] while looking at this valve. Also, if the valve requires a handle, this will attach it if the player has one in their inventory.
     public void Interact()
     {
+        if (requiresHandle && !handleAttached)
+        {
+            PlayerInventory inv = FindFirstObjectByType<PlayerInventory>();
+            if (inv != null && inv.ConsumeItem("Valve Handle")) // If the player has a handle, consume it and attach it to this valve.
+            {
+                handleAttached = true;
+                if (wheel != null) wheel.gameObject.SetActive(true);
+
+                HudMessage hud = FindFirstObjectByType<HudMessage>();
+                if (hud != null) hud.Show("VALVE HANDLE ATTACHED TO VALVE " + valveLetter);
+            }
+            else // If the player doesn't have a handle, show a message that the valve is missing its handle.
+            {
+                HudMessage hud = FindFirstObjectByType<HudMessage>();
+                if (hud != null) hud.Show("VALVE " + valveLetter + " IS MISSING ITS HANDLE");
+            }
+            return;
+        }
+
         if (puzzle != null)
             puzzle.TryTurnValve(valveIndex);
     }
