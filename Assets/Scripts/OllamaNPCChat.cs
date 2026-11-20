@@ -112,7 +112,8 @@ public class OllamaNPCChat : MonoBehaviour
     private void Start()
     {
         transcriptText.richText = false; // Show player input as plain text · Eballou
-        SetOperatorName(npcName);
+        string savedName = PlayerPrefs.GetString(MainMenu.OperatorNameKey, npcName); // Load the operator name from PlayerPrefs (or use default if none saved)
+        SetOperatorName(savedName);
         ResetRadioMemory();
         CloseChat();
         StartCoroutine(WarmupOllamaModel());
@@ -167,7 +168,8 @@ public class OllamaNPCChat : MonoBehaviour
     // Updates the operator's name from the Start Screen input (defaults to "Ops" if blank).
     public void SetOperatorName(string customName)
     {
-        npcName = string.IsNullOrWhiteSpace(customName) ? "Ops" : customName.Trim();
+        npcName = string.IsNullOrWhiteSpace(customName) ? "Ops" : customName.Trim(); // If the input is blank, use "Ops" as the default name
+        npcInstructions = npcInstructions.Replace("You are Ops,", "You are " + npcName + ","); // Update the system prompt to reflect the new operator name
         if (npcNameText != null)
         {
             npcNameText.text = "RADIO · CHANNEL 7 // " + npcName.ToUpper();
