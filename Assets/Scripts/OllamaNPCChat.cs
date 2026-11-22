@@ -33,7 +33,8 @@ public class OllamaNPCChat : MonoBehaviour
     // Select AIChatManager to tweak "Npc Instructions" and "Npc Name" in the Inspector.
     // =======================================================================================
     [TextArea(4, 8)]
-    [SerializeField] private string npcInstructions =
+    [SerializeField]
+    private string npcInstructions =
         "You are Ops, the radio operator aboard the ship Meridian on the ocean surface, talking to a repair diver inside Station 84 (300m underwater after an earthquake). " +
         "Stay in character, speak in 1-3 short sentences under 60 words, and never claim to open doors or move items yourself. " +
         "LEVEL 1 MANUAL KEY: Circle with 3 lines = Anchor (1). Triangle with dot = Beacon (2). Square with cross = Bulkhead (3). Diamond = Trench (4). " +
@@ -43,7 +44,8 @@ public class OllamaNPCChat : MonoBehaviour
     // Backup radio transmission displayed automatically if Ollama is offline or times out,
     // so the player can still decode the puzzle without soft-locking.
     [TextArea(2, 4)]
-    [SerializeField] private string offlineFallbackHint =
+    [SerializeField]
+    private string offlineFallbackHint =
         "[STATIC / OFFLINE MANUAL BACKUP] Blast Door Sequence: 1-Anchor (Circle/3 lines), 2-Beacon (Triangle/dot), 3-Bulkhead (Square/cross), 4-Trench (Diamond).";
 
     // UI references. Drag the matching Hierarchy objects into these fields.
@@ -54,6 +56,10 @@ public class OllamaNPCChat : MonoBehaviour
     [SerializeField] private TMP_Text transcriptText;
     [SerializeField] private TMP_Text statusText;
     [SerializeField] private ScrollRect transcriptScroll;
+
+    [Header("Transcript Colors")]
+    [SerializeField] private string playerColor = "#9AA8AD";   // gray for the player's lines
+    [SerializeField] private string operatorColor = "#6EFFBE"; // radio green for the AI's lines
 
     [Header("First-Person Integration")]
     // Reference to the player's movement/look script so WASD and mouse look pause while typing.
@@ -111,7 +117,7 @@ public class OllamaNPCChat : MonoBehaviour
     // Start runs once when the scene loads: format operator header, reset memory, and hide panel.
     private void Start()
     {
-        transcriptText.richText = false; // Show player input as plain text · Eballou
+        transcriptText.richText = true; // Colors speaker lines; player text is wrapped in <noparse> so typed tags show as plain text
         string savedName = PlayerPrefs.GetString(MainMenu.OperatorNameKey, npcName); // Load the operator name from PlayerPrefs (or use default if none saved)
         SetOperatorName(savedName);
         ResetRadioMemory();
@@ -225,7 +231,7 @@ public class OllamaNPCChat : MonoBehaviour
         isWaitingForReply = false;
 
         history.Clear();
-        transcriptText.text = npcName + ": Channel 7 open. Describe what you see down there.";
+        transcriptText.text = "<color=" + operatorColor + "><b>" + npcName + ":</b> Channel 7 open. Describe what you see down there.</color>";
         statusText.text = "[ENTER] Transmit   |   [TAB] Close Radio";
         if (playerInput != null) playerInput.text = "";
     }
@@ -342,7 +348,15 @@ public class OllamaNPCChat : MonoBehaviour
     // Add one line ("Speaker: text") to the transcript and scroll to the newest message.
     private void AddToTranscript(string speaker, string content)
     {
-        transcriptText.text += "\n\n" + speaker + ": " + content;
+        // Player lines are gray, system messages red, operator lines green.
+        string color = speaker == "You" ? playerColor
+                     : speaker == "System" ? "#FF4637"
+                     : operatorColor;
+
+        // <noparse> shows the message exactly as typed, so tags typed by the player aren't applied.
+        string safeContent = content.Replace("</noparse>", "");
+
+        transcriptText.text += "\n\n<color=" + color + "><b>" + speaker + ":</b> <noparse>" + safeContent + "</noparse></color>";
         if (transcriptScroll != null)
         {
             Canvas.ForceUpdateCanvases();
