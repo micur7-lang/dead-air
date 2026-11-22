@@ -5,30 +5,95 @@ using UnityEngine.SceneManagement;
 public class MainMenu : MonoBehaviour
 {
     [SerializeField] private string firstLevelScene = "Level1_UpperDeck";
-    [SerializeField] private TMP_InputField operatorNameInput;
 
-    public const string OperatorNameKey = "OperatorName";
+    [Header("Name the AI (shown after pressing START)")]
+    [SerializeField] private GameObject buttonGroup;    // the main menu buttons
+    [SerializeField] private GameObject namePanel;      // the INCOMING SIGNAL panel
+    [SerializeField] private TMP_InputField nameInput;  // where the player types the AI's name
+    [SerializeField] private TMP_Text nameErrorText;    // red text for "give them a name" (optional)
+
+    [Header("Radio Screen (display only)")]
+    [SerializeField] private TMP_InputField operatorNameInput; // the name field on the radio in the background
+
+    public const string OperatorNameKey = "OperatorName"; // read by Level 1 to name the radio operator
+    private const int MaxNameLength = 12;
+
+    private bool isLoading;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     private void Start()
     {
-        if (operatorNameInput != null) // If the operator name input field is assigned, load the saved operator name from PlayerPrefs and set it as the input field's text
+        string saved = PlayerPrefs.GetString(OperatorNameKey, "");
+
+        // The radio in the background only shows the name now; the player types it in the name panel.
+        if (operatorNameInput != null)
         {
-            string saved = PlayerPrefs.GetString(OperatorNameKey, "");
-            if (!string.IsNullOrEmpty(saved))
-                operatorNameInput.text = saved; // Set the input field's text to the saved operator name
+            operatorNameInput.interactable = false;
+            operatorNameInput.text = saved;
+        }
+
+        if (nameInput != null)
+        {
+            nameInput.characterLimit = MaxNameLength;
+            nameInput.text = saved;                              // pre-fill the last name used
+            nameInput.onValueChanged.AddListener(OnNameTyped);   // copy the name onto the radio as you type
+            nameInput.onSubmit.AddListener(_ => StartGame());    // pressing Enter works like CONNECT
+        }
+
+        if (namePanel != null) namePanel.SetActive(false);
+        ClearError();
+    }
+
+    // START button: hide the menu buttons and show the name panel.
+    public void OpenNamePanel()
+    {
+        if (buttonGroup != null) buttonGroup.SetActive(false);
+        if (namePanel != null) namePanel.SetActive(true);
+        ClearError();
+
+        if (nameInput != null)
+        {
+            nameInput.Select();
+            nameInput.ActivateInputField();
         }
     }
 
+    // BACK button on the name panel: return to the main menu buttons.
+    public void CloseNamePanel()
+    {
+        if (namePanel != null) namePanel.SetActive(false);
+        if (buttonGroup != null) buttonGroup.SetActive(true);
+    }
+
+    // CONNECT button: save the name and load Level 1.
     public void StartGame()
     {
-        string chosenName = (operatorNameInput != null && !string.IsNullOrWhiteSpace(operatorNameInput.text)) // If the operator name input field is assigned and not empty, use its trimmed text as the chosen name; otherwise, use "Ops" as the default name
-            ? operatorNameInput.text.Trim()
-            : "Ops";
+        if (isLoading) return;
 
+        string chosenName = nameInput != null ? nameInput.text.Trim() : "";
+
+        if (string.IsNullOrEmpty(chosenName))
+        {
+            if (nameErrorText != null) nameErrorText.text = "The radio is waiting. Give them a name.";
+            if (nameInput != null) nameInput.ActivateInputField();
+            return;
+        }
+
+        isLoading = true;
         PlayerPrefs.SetString(OperatorNameKey, chosenName);
         PlayerPrefs.Save();
 
         SceneManager.LoadScene(firstLevelScene);
+    }
+
+    private void OnNameTyped(string typed)
+    {
+        if (operatorNameInput != null) operatorNameInput.text = typed;
+        ClearError();
+    }
+
+    private void ClearError()
+    {
+        if (nameErrorText != null) nameErrorText.text = "";
     }
 }
