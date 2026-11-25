@@ -5,18 +5,30 @@ using TMPro;
 
 public class GameEndingTrigger : MonoBehaviour
 {
+    [Header("Narrative Choice UI")] // The UI panel that presents the player with the two narrative choices.
+    public GameObject choicePanel;
+    public FirstPersonController playerController;
+
     [Header("Ending UI")]
     public GameObject endingPanel;
     public CanvasGroup endingCanvasGroup;
     public TextMeshProUGUI endingTitleText;
     public TextMeshProUGUI endingBodyText;
 
-    [Header("Ending Copy")] // The text that will be displayed on the ending panel when the player reaches the end of level 2.
-    public string titleMessage = "CHAMBER SEALED — DOCTOR RESCUED";
+    [Header("Ending A — Ending: Survivors (Save Dr. Okafor)")] // The title and body text for Ending A, which is triggered when the player chooses to save Dr. Okafor.
+    public string endingATitle = "ENDING: SURVIVORS";
     [TextArea(3, 6)]
-    public string bodyMessage =
-        "Emergency bulkheads locked. Dr. Vance stabilized and prepped for ascent.\n\n" +
-        "OPS // CH-07: \"Good work down there, diver. Extraction pod is inbound. Meridian out.\"";
+    public string endingABody =
+        "Last power cell routed to the ascent pod. Dr. Okafor makes it back to the surface alive—the station's research goes down with the hull.\n\n" +
+        "{OP} // CH-07: \"Pod confirmed on sonar. Okafor is coming home. You made the human call, diver. Meridian out.\"";
+
+
+    [Header("Ending B — Ending: Payload (Upload the Data)")] // The title and body text for Ending B, which is triggered when the player chooses to upload the data.
+    public string endingBTitle = "ENDING: PAYLOAD";
+    [TextArea(3, 6)]
+    public string endingBBody =
+        "Last power cell routed to the surface uplink. The earthquake telemetry reaches Meridian intact—Dr. Okafor never makes the ascent.\n\n" +
+        "{OP} // CH-07: \"Transmission complete... we have everything. God help us explain the rest. Meridian out.\"";
 
     [Header("Flow")] // The duration of the fade-in effect for the ending panel and text.
     public float fadeDuration = 2.0f;
@@ -24,12 +36,17 @@ public class GameEndingTrigger : MonoBehaviour
     public OxygenSystem oxygenSystem;
 
     private bool triggered = false;
+    private bool choiceMade = false;
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     private void Start()
     {
         if (oxygenSystem == null)
             oxygenSystem = FindFirstObjectByType<OxygenSystem>(); // Attempt to find the OxygenSystem in the scene if not assigned in the Inspector.
+        if (playerController == null)
+            playerController = FindFirstObjectByType<FirstPersonController>(); // Attempt to find the FirstPersonController in the scene if not assigned in the Inspector.
+        if (choicePanel != null)
+            choicePanel.SetActive(false); // Ensure the choice panel is hidden at the start of the game.
     }
 
     // Update is called once per frame
@@ -40,30 +57,60 @@ public class GameEndingTrigger : MonoBehaviour
 
     private void OnTriggerEnter(Collider other) // Checks if the player has entered the trigger zone and initiates the ending sequence if so.
     {
-        if (triggered) return;
+        if (triggered) return; // Prevents the ending sequence from being triggered multiple times.
 
-        if (other.CompareTag("Player") || other.GetComponent<FirstPersonController>() != null)
+        if (other.CompareTag("Player") || other.GetComponent<FirstPersonController>() != null) // Checks if the object entering the trigger zone is the player or has a FirstPersonController component.
         {
             triggered = true;
-            StartCoroutine(EndingSequence());
+
+            if (oxygenSystem != null)
+                oxygenSystem.enabled = false; // Disables the oxygen system to prevent further oxygen depletion during the ending sequence.
+
+            if (playerController != null)
+                playerController.enabled = false;
+
+            Cursor.lockState = CursorLockMode.None; // Unlocks the cursor so the player can interact with the UI.
+            Cursor.visible = true;
+
+            if (choicePanel != null)
+                choicePanel.SetActive(true);
+            else
+                ChooseSealBreach(); // Fallback if no choice UI is wired up
         }
     }
 
-    private IEnumerator EndingSequence()
+    public void ChooseSealBreach()
     {
-        // Stop oxygen drain once the player reaches safety
-        if (oxygenSystem != null)
-            oxygenSystem.enabled = false;
+        if (choiceMade) return; // Prevents the player from making multiple choices.
+        choiceMade = true;
+        if (choicePanel != null) choicePanel.SetActive(false); // Hides the choice panel after a choice is made.
+        StartCoroutine(EndingSequence(endingATitle, FormatOperatorName(endingABody)));
+    }
 
-        // Unlock cursor so the player can click Return to Menu
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+    public void ChooseDivertPower()
+    {
+        if (choiceMade) return; // Prevents the player from making multiple choices.
+        choiceMade = true;
+        if (choicePanel != null) choicePanel.SetActive(false); // Hides the choice panel after a choice is made.
+        StartCoroutine(EndingSequence(endingBTitle, FormatOperatorName(endingBBody)));
+    }
 
-        if (endingTitleText != null) endingTitleText.text = titleMessage;
-        if (endingBodyText != null) endingBodyText.text = bodyMessage;
+    private string FormatOperatorName(string rawText) // Replaces the placeholder {OP} in the ending text with the operator's name stored in PlayerPrefs.
+    {
+        string opName = PlayerPrefs.GetString(MainMenu.OperatorNameKey, "Ops").ToUpper();
+        return rawText.Replace("{OP}", opName);
+    }
+
+    private IEnumerator EndingSequence(string finalTitle, string finalBody)
+    {
+        if (endingTitleText != null) endingTitleText.text = finalTitle; // Sets the title text of the ending panel to the final title based on the player's choice.
+        if (endingBodyText != null) endingBodyText.text = finalBody; // Sets the body text of the ending panel to the final body based on the player's choice.
 
         if (endingPanel != null)
+        {
+            if (endingCanvasGroup != null) endingCanvasGroup.alpha = 0f;
             endingPanel.SetActive(true);
+        }
 
         float elapsed = 0f;
         while (elapsed < fadeDuration)
@@ -73,6 +120,9 @@ public class GameEndingTrigger : MonoBehaviour
                 endingCanvasGroup.alpha = Mathf.Clamp01(elapsed / fadeDuration);
             yield return null;
         }
+
+        if (endingCanvasGroup != null)
+            endingCanvasGroup.alpha = 1f;
     }
 
     public void ReturnToMainMenu()
