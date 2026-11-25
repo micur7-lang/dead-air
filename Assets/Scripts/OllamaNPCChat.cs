@@ -77,6 +77,8 @@ public class OllamaNPCChat : MonoBehaviour
     // Public check so other scripts (like interaction or pause menus) know if the radio is open.
     public bool IsChatOpen => chatPanel != null && chatPanel.activeSelf;
 
+    public const string AlignmentKey = "ToldOperatorTruth"; // Set as true if the player told the operator the truth about the earthquake, false if they lied. This is used to help determine how the operator responds/acts in Level 2.
+
     // ---------------------------------------------------------------------------------------
     // JSON DATA CLASSES - these match the JSON that Ollama's /api/chat expects and returns.
     // [Serializable] lets JsonUtility convert them to and from JSON text.
@@ -120,6 +122,12 @@ public class OllamaNPCChat : MonoBehaviour
         transcriptText.richText = true; // Colors speaker lines; player text is wrapped in <noparse> so typed tags show as plain text
         string savedName = PlayerPrefs.GetString(MainMenu.OperatorNameKey, npcName); // Load the operator name from PlayerPrefs (or use default if none saved)
         SetOperatorName(savedName);
+
+        if (PlayerPrefs.HasKey(AlignmentKey)) // If the player has made a choice about telling the operator the truth or lying, apply that alignment to the AI prompt.
+        {
+            ApplyAlignmentToPrompt(PlayerPrefs.GetInt(AlignmentKey, 0) == 1);
+        }
+
         ResetRadioMemory();
         CloseChat();
         StartCoroutine(WarmupOllamaModel());
@@ -179,6 +187,28 @@ public class OllamaNPCChat : MonoBehaviour
         if (npcNameText != null)
         {
             npcNameText.text = "RADIO · CHANNEL 7 // " + npcName.ToUpper();
+        }
+    }
+
+    // Updates the operator's alignment based on whether the player told the truth or lied about the earthquake risk.
+    // Alignment in this context, refers to the operator's stance or loyalty, either towards the player (truth-teller) or the company (liar). This choice affects how the operator responds in future interactions.
+    public void SetOperatorAlignment(bool toldTruth)
+    {
+        PlayerPrefs.SetInt(AlignmentKey, toldTruth ? 1 : 0); // Store the player's choice in PlayerPrefs for persistence across sessions.
+        PlayerPrefs.Save();
+        ApplyAlignmentToPrompt(toldTruth); // Update the system prompt to reflect the operator's alignment based on the player's choice.
+    }
+
+    // Appends a note to the system prompt to reflect the player's choice about telling the operator the truth or lying.
+    private void ApplyAlignmentToPrompt(bool toldTruth)
+    {
+        if (toldTruth)
+        {
+            npcInstructions += " IMPORTANT UPDATE: The diver just showed you the director's private log proving the company knew about the earthquake risk. You no longer trust the company—become protective of the diver and urge them to prioritize saving survivors like Dr. Okafor over company data.";
+        }
+        else
+        {
+            npcInstructions += " IMPORTANT UPDATE: The diver kept the director's log secret. You remain loyal to the company and strongly push the diver to secure and upload the research data at all costs.";
         }
     }
 

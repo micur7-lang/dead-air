@@ -81,6 +81,7 @@ public class MainMenu : MonoBehaviour
 
         isLoading = true;
         PlayerPrefs.SetString(OperatorNameKey, chosenName);
+        PlayerPrefs.DeleteKey(OllamaNPCChat.AlignmentKey); // Clear any previous alignment choice so the player can make a new choice every playthrough.
         PlayerPrefs.Save();
 
         SceneManager.LoadScene(firstLevelScene);
