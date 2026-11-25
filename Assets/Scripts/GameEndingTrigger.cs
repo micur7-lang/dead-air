@@ -57,6 +57,10 @@ public class GameEndingTrigger : MonoBehaviour
 
     private void OnTriggerEnter(Collider other) // Checks if the player has entered the trigger zone and initiates the ending sequence if so.
     {
+        // If the ending sequence has already been triggered or if the player is out of oxygen, do not trigger the ending sequence again.
+        if (triggered) return;
+        if (oxygenSystem != null && oxygenSystem.IsOutOfOxygen) return;
+
         if (triggered) return; // Prevents the ending sequence from being triggered multiple times.
 
         if (other.CompareTag("Player") || other.GetComponent<FirstPersonController>() != null) // Checks if the object entering the trigger zone is the player or has a FirstPersonController component.
