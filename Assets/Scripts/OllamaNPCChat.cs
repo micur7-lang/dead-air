@@ -152,6 +152,7 @@ public class OllamaNPCChat : MonoBehaviour
     // Update listens for keyboard-only radio controls (T to open, Enter to send, Tab to close).
     private void Update()
     {
+        if (Time.timeScale == 0f) return; // Don't allow radio input while the game is paused (Time.timeScale = 0)
         if (Keyboard.current == null) return;
 
         // Press T to open the radio when closed (ignored while typing since chat is already open).

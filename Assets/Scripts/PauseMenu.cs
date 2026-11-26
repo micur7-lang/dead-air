@@ -1,0 +1,70 @@
+using UnityEngine;
+using UnityEngine.SceneManagement;
+
+public class PauseMenu : MonoBehaviour
+{
+    public GameObject pausePanel;
+    public FirstPersonController playerController;
+    public OllamaNPCChat aiChat;
+
+    public static bool isPaused { get; private set; } = false; // Static property to check if the game is paused
+
+    // Start is called once before the first execution of Update after the MonoBehaviour is created
+    private void Start()
+    {
+        isPaused = false;
+        Time.timeScale = 1f;
+
+        if (playerController == null)
+            playerController = FindFirstObjectByType<FirstPersonController>();
+        if (aiChat == null)
+            aiChat = FindFirstObjectByType<OllamaNPCChat>();
+        if (pausePanel != null)
+            pausePanel.SetActive(false);
+    }
+    
+    // Update is called once per frame
+    private void Update()
+    {
+        if (Input.GetKeyDown(KeyCode.P)) // Toggle pause menu when "P" key is pressed
+        {
+            if (aiChat != null && aiChat.IsChatOpen) return; // Do not allow pausing if the AI chat is open or when P is pressed
+
+            if (isPaused) ResumeGame(); // Resume the game if it's currently paused
+            else PauseGame(); // Pause the game if it's currently running
+        }
+    }
+
+    public void PauseGame() // Pauses the game
+    {
+        if (Cursor.lockState == CursorLockMode.None && (aiChat == null || !aiChat.IsChatOpen)) // Only allow pausing if the cursor is not locked and the AI chat is not open
+        {
+            return; // Do not pause the game if the AI chat is open
+        }
+
+        isPaused = true;
+        Time.timeScale = 0f; // Freezes the game time when paused
+
+        if (playerController != null) playerController.enabled = false; // Disable player controls when the game is paused
+        if (pausePanel != null) pausePanel.SetActive(true);
+        Cursor.lockState = CursorLockMode.None; // Unlocks the cursor when the game is paused
+        Cursor.visible = true;
+    }
+
+    public void ResumeGame() // Resumes the game
+    {
+        isPaused = false;
+        Time.timeScale = 1f; // Resumes the game time when unpaused
+        if (playerController != null) playerController.enabled = true; // Enable player controls when the game is resumed
+        if (pausePanel != null) pausePanel.SetActive(false);
+        Cursor.lockState = CursorLockMode.Locked; // Locks the cursor when the game is resumed
+        Cursor.visible = false;
+    }
+
+    public void QuitToMenu()
+    {
+        isPaused = false; // Reset the pause state before quitting to the main menu
+        Time.timeScale = 1f; // Reset time scale to normal before quitting and loading the main menu scene
+        SceneManager.LoadScene("MainMenu");
+    }
+}
