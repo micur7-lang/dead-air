@@ -4737,7 +4737,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   maxOxygen: 100
-  oxygenLossPerSecond: 15
+  generalOxygenLossPerSecond: 0.5
+  corridorLossPerSecond: 15
   oxygenText: {fileID: 1046521855}
   gameOverPanel: {fileID: 1759948738}
   gameOverTitleText: {fileID: 1544871499}
@@ -17953,10 +17954,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 24db1a54aa125894f9b7326077fe21ac, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  oxygenSystem: {fileID: 0}
-  radioChat: {fileID: 0}
+  oxygenSystem: {fileID: 431160841}
+  radioChat: {fileID: 1108203464162511166}
   statusText: {fileID: 1389403063}
-  duration: 15
+  duration: 45
 --- !u!1 &1897597988
 GameObject:
   m_ObjectHideFlags: 0

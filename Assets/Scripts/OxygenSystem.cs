@@ -7,7 +7,8 @@ public class OxygenSystem : MonoBehaviour
 {
     [Header("Oxygen Settings")]
     public float maxOxygen = 100f;
-    public float oxygenLossPerSecond = 15f; // How much oxygen is lost per second when the timer is running.
+    public float generalOxygenLossPerSecond = 0.5f; // How much oxygen is lost per second in general.
+    public float corridorLossPerSecond = 15f; // How much oxygen is lost per second while in the corridor.
 
     [Header("Oxygen HUD")]
     public TextMeshProUGUI oxygenText;
@@ -20,7 +21,8 @@ public class OxygenSystem : MonoBehaviour
 
     private float currentOxygen;
     // Oxygen starts when the player enters the flooded area.
-    private bool oxygenRunning = false;
+    private bool inFloodedCorridor = false;
+    private bool puzzleCompleted = false; // Set to true when the player completes the puzzle, which stops oxygen from draining.
     private bool isDead = false; // The player is dead when oxygen reaches 0, which disables the player controller and shows the Game Over panel.
     private bool rebreatherActive = false; // True while the rebreather is on: oxygen does not drain.
 
@@ -42,12 +44,22 @@ public class OxygenSystem : MonoBehaviour
 
     void Update()
     {
-        // Only decrease oxygen while the timer is running and the rebreather is off.
-        if (!oxygenRunning || rebreatherActive)
+        // Only decrease oxygen while the timer is running and the rebreather is off (only in the main room, not the corridor).
+        if (isDead || puzzleCompleted)
             return;
 
+        // Determine the active oxygen drain rate based on the player's location and rebreather status.
+        float activeDrainRate = 0f;
+        if (inFloodedCorridor) // If the player is in the flooded corridor, oxygen drains faster no matter what.
+            activeDrainRate = corridorLossPerSecond;
+        else if (!rebreatherActive) // If the player is not in the corridor and the rebreather is off, oxygen drains at the general rate.
+            activeDrainRate = generalOxygenLossPerSecond;
+
+        if (activeDrainRate <= 0f)
+            return; // No oxygen drain if the rate is zero or negative.
+
         // Slowly decrease oxygen based on time.
-        currentOxygen -= oxygenLossPerSecond * Time.deltaTime;
+        currentOxygen -= activeDrainRate * Time.deltaTime;
 
         // Make sure oxygen never goes below zero.
         currentOxygen = Mathf.Clamp(currentOxygen, 0f, maxOxygen);
@@ -64,6 +76,9 @@ public class OxygenSystem : MonoBehaviour
 
     void UpdateOxygenText()
     {
+        if (puzzleCompleted)
+            return; // Don't update the oxygen text if the puzzle is completed, as oxygen is no longer relevant.
+
         // Show the remaining oxygen as a whole percentage.
         if (oxygenText != null)
         {
@@ -73,6 +88,8 @@ public class OxygenSystem : MonoBehaviour
             // Turn the text red when oxygen is getting low.
             if (currentOxygen <= 25f)
                 oxygenText.color = Color.red;
+            else if (rebreatherActive)
+                oxygenText.color = Color.cyan; // Show cyan color when the rebreather is active.
             else
                 oxygenText.color = Color.white;
         }
@@ -81,7 +98,7 @@ public class OxygenSystem : MonoBehaviour
     // We will use this when the player makes a valve mistake.
     public void ReduceOxygen(float amount)
     {
-        if (isDead) return; // Prevents further oxygen reduction if the player is already dead.
+        if (isDead || puzzleCompleted) return; // Prevents further oxygen reduction if the player is already dead or the puzzle is completed.
 
         currentOxygen -= Mathf.Max(0f, amount);
         currentOxygen = Mathf.Clamp(currentOxygen, 0f, maxOxygen);
@@ -96,7 +113,7 @@ public class OxygenSystem : MonoBehaviour
     {
         if (isDead) return;
         isDead = true;
-        oxygenRunning = false;
+        inFloodedCorridor = false;
 
         if (playerController != null) // Disable the player controller to prevent further movement or actions.
             playerController.enabled = false;
@@ -136,14 +153,14 @@ public class OxygenSystem : MonoBehaviour
     // We can pause the oxygen timer when using the rebreather.
     public void PauseOxygen()
     {
-        oxygenRunning = false;
+        inFloodedCorridor = false;
     }
 
     // Start decreasing oxygen again.
     public void ResumeOxygen()
     {
-        if (currentOxygen > 0f)
-            oxygenRunning = true;
+        if (currentOxygen > 0f && !puzzleCompleted && !isDead)
+            inFloodedCorridor = true;
     }
 
     // Called by the Rebreather to switch the oxygen drain off and back on,
@@ -151,5 +168,17 @@ public class OxygenSystem : MonoBehaviour
     public void SetRebreather(bool active)
     {
         rebreatherActive = active;
+        UpdateOxygenText(); // Update the oxygen text to reflect the rebreather status (cyan color when active).
+    }
+
+    public void CompletePuzzle()
+    {
+        puzzleCompleted = true;
+        inFloodedCorridor = false; // Stop oxygen drain when the puzzle is completed.
+        rebreatherActive = false; // Ensure the rebreather is considered inactive when the puzzle is completed.
+        
+        if (oxygenText != null)
+            oxygenText.text = "OXYGEN: STABILIZED (" + Mathf.CeilToInt(currentOxygen) + "%) — PUZZLE SOLVED";
+            oxygenText.color = Color.green; // Change the oxygen text color to green to indicate success.
     }
 }

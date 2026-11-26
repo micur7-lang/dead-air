@@ -146,6 +146,7 @@ public class ValvePuzzle : MonoBehaviour
     private void Solve()
     {
         IsSolved = true;
+        if (oxygenSystem != null) oxygenSystem.CompletePuzzle();
         lastEvent = "SOLVED: all gauges are safe. The pumps are running and the corridor is draining.";
         Debug.Log("ValvePuzzle: solved!");
         onSolved.Invoke();
