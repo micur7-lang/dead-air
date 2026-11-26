@@ -178,7 +178,7 @@ public class OxygenSystem : MonoBehaviour
         rebreatherActive = false; // Ensure the rebreather is considered inactive when the puzzle is completed.
         
         if (oxygenText != null)
-            oxygenText.text = "OXYGEN: STABILIZED (" + Mathf.CeilToInt(currentOxygen) + "%) — PUZZLE SOLVED";
+            oxygenText.text = "OXYGEN: STABILIZED (" + Mathf.CeilToInt(currentOxygen) + "%)";
             oxygenText.color = Color.green; // Change the oxygen text color to green to indicate success.
     }
 }
