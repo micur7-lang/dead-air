@@ -22,6 +22,7 @@ public class OxygenSystem : MonoBehaviour
     // Oxygen starts when the player enters the flooded area.
     private bool oxygenRunning = false;
     private bool isDead = false; // The player is dead when oxygen reaches 0, which disables the player controller and shows the Game Over panel.
+    private bool rebreatherActive = false; // True while the rebreather is on: oxygen does not drain.
 
     public bool IsOutOfOxygen => currentOxygen <= 0f || isDead; // Returns true if the player is out of oxygen, which can be used by other scripts to check the player's status.
 
@@ -41,8 +42,8 @@ public class OxygenSystem : MonoBehaviour
 
     void Update()
     {
-        // Only decrease oxygen while the timer is running.
-        if (!oxygenRunning)
+        // Only decrease oxygen while the timer is running and the rebreather is off.
+        if (!oxygenRunning || rebreatherActive)
             return;
 
         // Slowly decrease oxygen based on time.
@@ -143,5 +144,12 @@ public class OxygenSystem : MonoBehaviour
     {
         if (currentOxygen > 0f)
             oxygenRunning = true;
+    }
+
+    // Called by the Rebreather to switch the oxygen drain off and back on,
+    // even while the player is standing in the flooded corridor.
+    public void SetRebreather(bool active)
+    {
+        rebreatherActive = active;
     }
 }

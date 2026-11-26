@@ -12,6 +12,9 @@ public class MainMenu : MonoBehaviour
     [SerializeField] private TMP_InputField nameInput;  // where the player types the AI's name
     [SerializeField] private TMP_Text nameErrorText;    // red text for "give them a name" (optional)
 
+    [Header("Intro (plays after CONNECT, then loads Level 1)")]
+    [SerializeField] private IntroSequence introSequence;
+
     [Header("Radio Screen (display only)")]
     [SerializeField] private TMP_InputField operatorNameInput; // the name field on the radio in the background
 
@@ -65,7 +68,7 @@ public class MainMenu : MonoBehaviour
         if (buttonGroup != null) buttonGroup.SetActive(true);
     }
 
-    // CONNECT button: save the name and load Level 1.
+    // CONNECT button: save the name, play the intro, then load Level 1.
     public void StartGame()
     {
         if (isLoading) return;
@@ -84,7 +87,16 @@ public class MainMenu : MonoBehaviour
         PlayerPrefs.DeleteKey(OllamaNPCChat.AlignmentKey); // Clear any previous alignment choice so the player can make a new choice every playthrough.
         PlayerPrefs.Save();
 
-        SceneManager.LoadScene(firstLevelScene);
+        // Play the radio intro first if it's set up; otherwise go straight to Level 1.
+        if (introSequence != null)
+        {
+            if (namePanel != null) namePanel.SetActive(false);
+            introSequence.Play(chosenName, firstLevelScene);
+        }
+        else
+        {
+            SceneManager.LoadScene(firstLevelScene);
+        }
     }
 
     private void OnNameTyped(string typed)
