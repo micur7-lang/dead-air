@@ -92,6 +92,7 @@ public class OxygenSystem : MonoBehaviour
                 oxygenText.color = Color.cyan; // Show cyan color when the rebreather is active.
             else
                 oxygenText.color = Color.white;
+
         }
     }
 
