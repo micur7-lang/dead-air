@@ -35,6 +35,12 @@ public class GameEndingTrigger : MonoBehaviour
     public string mainMenuSceneName = "MainMenu";
     public OxygenSystem oxygenSystem;
 
+    [Header("Ending Audio")]
+    public AudioSource endingAudioSource;
+    public AudioSource levelMusicToStop; // The audio source that plays the level 2 music, which will be stopped when the ending sequence begins.
+    public AudioClip endingAMusic; // The audio clip that will be played for Ending A.
+    public AudioClip endingBMusic; // The audio clip that will be played for Ending B
+
     private bool triggered = false;
     private bool choiceMade = false;
 
@@ -88,6 +94,7 @@ public class GameEndingTrigger : MonoBehaviour
         if (choiceMade) return; // Prevents the player from making multiple choices.
         choiceMade = true;
         if (choicePanel != null) choicePanel.SetActive(false); // Hides the choice panel after a choice is made.
+        PlayEndingMusic(endingAMusic);
         StartCoroutine(EndingSequence(endingATitle, FormatOperatorName(endingABody)));
     }
 
@@ -96,7 +103,21 @@ public class GameEndingTrigger : MonoBehaviour
         if (choiceMade) return; // Prevents the player from making multiple choices.
         choiceMade = true;
         if (choicePanel != null) choicePanel.SetActive(false); // Hides the choice panel after a choice is made.
+        PlayEndingMusic(endingBMusic);
         StartCoroutine(EndingSequence(endingBTitle, FormatOperatorName(endingBBody)));
+    }
+
+    private void PlayEndingMusic(AudioClip clip) // Plays the specified ending music clip and stops the level 2 music if it is playing.
+    {
+        if (levelMusicToStop != null)
+            levelMusicToStop.Stop(); // Stops the level 2 music if it is currently playing.
+
+        if (endingAudioSource != null && clip != null)
+        {
+            endingAudioSource.clip = clip; // Sets the audio source's clip to the specified ending music.
+            endingAudioSource.loop = false; // Ensures the ending music does not loop.
+            endingAudioSource.Play(); // Plays the ending music.
+        }
     }
 
     private string FormatOperatorName(string rawText) // Replaces the placeholder {OP} in the ending text with the operator's name stored in PlayerPrefs.
