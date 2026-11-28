@@ -85,6 +85,7 @@ public class ValvePuzzle : MonoBehaviour
     // Called by ValveStation when the player presses [E] on a valve.
     public void TryTurnValve(int index)
     {
+        if (SoundManager.Instance != null) SoundManager.Instance.PlayValveTurn();
         if (IsSolved || IsBusy) return;
         StartCoroutine(TurnRoutine(index));
     }
@@ -136,6 +137,7 @@ public class ValvePuzzle : MonoBehaviour
         if (oxygenSystem != null) oxygenSystem.ReduceOxygen(oxygenPenalty);
 
         ResetPressures();
+        if (SoundManager.Instance != null) SoundManager.Instance.PlayPuzzleError();
         lastEvent = "MISTAKE: the diver turned valve " + Letters[index] + " (" + brokenRule + "). " +
                     "Pressure surged, all gauges reset, and the diver lost oxygen.";
 
@@ -146,6 +148,7 @@ public class ValvePuzzle : MonoBehaviour
     private void Solve()
     {
         IsSolved = true;
+        if (SoundManager.Instance != null) SoundManager.Instance.PlayPuzzleSolved();
         if (oxygenSystem != null) oxygenSystem.CompletePuzzle();
         lastEvent = "SOLVED: all gauges are safe. The pumps are running and the corridor is draining.";
         Debug.Log("ValvePuzzle: solved!");

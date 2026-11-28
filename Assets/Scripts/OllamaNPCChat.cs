@@ -227,6 +227,7 @@ public class OllamaNPCChat : MonoBehaviour
     // Called when pressing T: show the radio panel, pause player movement, and focus input.
     public void OpenChat()
     {
+        if (SoundManager.Instance != null) SoundManager.Instance.PlayRadioOpen();
         chatPanel.SetActive(true);
         if (playerController != null) playerController.enabled = false;
         StartCoroutine(FocusInputNextFrame());
@@ -352,6 +353,7 @@ public class OllamaNPCChat : MonoBehaviour
                     else
                     {
                         // 6. Save both sides of this exchange to memory, then show the reply.
+                        if (SoundManager.Instance != null) SoundManager.Instance.PlayRadioReply();
                         history.Add(new ChatMessage("user", playerMessage));
                         history.Add(new ChatMessage("assistant", reply));
                         AddToTranscript(npcName, reply);

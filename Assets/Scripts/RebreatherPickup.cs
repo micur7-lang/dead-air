@@ -26,6 +26,7 @@ public class RebreatherPickup : MonoBehaviour, IInteractable
         if (taken || playerRebreather == null) return;
 
         taken = true;
+        if (SoundManager.Instance != null) SoundManager.Instance.PlayItemPickup();
         playerRebreather.GiveRebreather();
 
         if (rebreatherModel != null) rebreatherModel.SetActive(false);

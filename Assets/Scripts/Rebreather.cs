@@ -35,7 +35,7 @@ public class Rebreather : MonoBehaviour
     {
         HasRebreather = true;
         UpdateText();
-        ShowMessage("PICKED UP: REBREATHER — PRESS [R] TO USE");
+        ShowMessage("PICKED UP: REBREATHER ï¿½ PRESS [R] TO USE");
     }
 
     private void Update()
@@ -54,6 +54,7 @@ public class Rebreather : MonoBehaviour
         if (radioChat != null && radioChat.IsChatOpen) return;
 
         if (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame)
+            if (SoundManager.Instance != null) SoundManager.Instance.PlayRebreather();
             Activate();
     }
 
