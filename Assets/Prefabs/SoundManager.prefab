@@ -146,6 +146,7 @@ MonoBehaviour:
   radioOpenClip: {fileID: 8300000, guid: 19ba23c2fe97a40029216791d0030d14, type: 3}
   radioReplyClip: {fileID: 8300000, guid: 98f050a4c7b1d425e8e8be834bd6673e, type: 3}
   itemPickupClip: {fileID: 8300000, guid: 24b3fa5e72a214c21a2431d9a1f41e74, type: 3}
+  doorOpenClip: {fileID: 8300000, guid: c515c0fbbdc204df8abd764ef5f7c3d7, type: 3}
   valveTurnClip: {fileID: 8300000, guid: 0cf1459fac6db4ae197e90a5eb63f1d4, type: 3}
   puzzleErrorClip: {fileID: 8300000, guid: 695bfe86f4d33493ca63d74f9d800f8a, type: 3}
   puzzleSolvedClip: {fileID: 8300000, guid: a8dd4fcc4a93b46f8994e22c326b234a, type: 3}

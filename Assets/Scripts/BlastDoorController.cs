@@ -36,6 +36,8 @@ public class BlastDoorController : MonoBehaviour
     {
         if (isOpen) return;
         isOpen = true;
+        if (SoundManager.Instance != null)
+            SoundManager.Instance.PlayDoorOpen(); // Play the door opening sound effect.
         StartCoroutine(SlideDoorOpenRoutine());
     }
 

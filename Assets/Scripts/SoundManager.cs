@@ -11,6 +11,7 @@ public class SoundManager : MonoBehaviour
     public AudioClip radioOpenClip;
     public AudioClip radioReplyClip;
     public AudioClip itemPickupClip;
+    public AudioClip doorOpenClip;
 
     [Header("Puzzle and Level SFX")]
     public AudioClip valveTurnClip;
@@ -56,6 +57,7 @@ public class SoundManager : MonoBehaviour
     public void PlayRadioOpen() => PlaySFX(radioOpenClip, 0.8f);
     public void PlayRadioReply() => PlaySFX(radioReplyClip, 0.8f);
     public void PlayItemPickup() => PlaySFX(itemPickupClip, 0.9f);
+    public void PlayDoorOpen() => PlaySFX(doorOpenClip, 0.9f);
     public void PlayValveTurn() => PlaySFX(valveTurnClip, 0.9f);
     public void PlayPuzzleError() => PlaySFX(puzzleErrorClip, 1f);
     public void PlayPuzzleSolved() => PlaySFX(puzzleSolvedClip, 1f);
