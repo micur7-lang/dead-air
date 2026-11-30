@@ -91,6 +91,16 @@ public class PauseMenu : MonoBehaviour
         SceneManager.LoadScene("MainMenu");
     }
 
+    public void QuitGame()
+    {
+        Time.timeScale = 1f; // Reset time scale to normal before quitting the game
+        Application.Quit(); // Quit the application (only works in a built game, not in the editor)
+
+        #if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false; // Stop play mode in Unity Editor as well
+        #endif
+    }
+
     public void SetVolume(float volume) // Sets the game's master volume
     {
         AudioListener.volume = volume; // Adjusts the game's master volume based on the slider value

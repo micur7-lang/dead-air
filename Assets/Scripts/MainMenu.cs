@@ -142,4 +142,13 @@ public class MainMenu : MonoBehaviour
         PlayerPrefs.SetFloat("MouseSensitivity", sensitivity);
         PlayerPrefs.Save();
     }
+
+    public void QuitGame()
+    {
+        Application.Quit(); // Quit the application (only works in a built game, not in the editor)
+
+        #if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false; // Stop play mode in Unity Editor as well
+        #endif
+    }
 }
