@@ -65,6 +65,7 @@ public class Rebreather : MonoBehaviour
         timeLeft = duration;
 
         if (oxygenSystem != null) oxygenSystem.SetRebreather(true);
+        if (SoundManager.Instance != null) SoundManager.Instance.PlayRebreather();
         ShowMessage("REBREATHER ON");
         UpdateText();
     }

@@ -26,6 +26,7 @@ public class InventoryPickup : MonoBehaviour, IInteractable
         if (inv != null)
         {
             inv.AddItem(itemName);
+            if (SoundManager.Instance != null) SoundManager.Instance.PlayItemPickup();
             gameObject.SetActive(false);
         }
     }
