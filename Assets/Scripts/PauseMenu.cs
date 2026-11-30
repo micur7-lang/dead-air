@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI; // Added to use the Slider class for volume and sensitivity controls
 
 public class PauseMenu : MonoBehaviour
 {
@@ -7,11 +8,18 @@ public class PauseMenu : MonoBehaviour
     public FirstPersonController playerController;
     public OllamaNPCChat aiChat;
 
+    public Slider volumeSlider; // Reference to the volume slider in the pause menu
+    public Slider sensitivitySlider; // Reference to the sensitivity slider in the pause menu
+    public FirstPersonController firstPersonController; // Reference to the FirstPersonController script to adjust mouse sensitivity
+
     public static bool isPaused { get; private set; } = false; // Static property to check if the game is paused
 
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     private void Start()
     {
+        float savedVolume = PlayerPrefs.GetFloat("MasterVolume", 1f); // Default volume is 1 (max)
+        float savedSensitivity = PlayerPrefs.GetFloat("MouseSensitivity", 0.5f); // Default sensitivity is 0.5
+        
         isPaused = false;
         Time.timeScale = 1f;
 
@@ -21,6 +29,18 @@ public class PauseMenu : MonoBehaviour
             aiChat = FindFirstObjectByType<OllamaNPCChat>();
         if (pausePanel != null)
             pausePanel.SetActive(false);
+
+        if (volumeSlider != null)
+        {
+            volumeSlider.value = savedVolume;
+            volumeSlider.onValueChanged.AddListener(SetVolume);
+        }
+
+        if (sensitivitySlider != null)
+        {
+            sensitivitySlider.value = savedSensitivity;
+            sensitivitySlider.onValueChanged.AddListener(SetSensitivity);
+        }
     }
     
     // Update is called once per frame
@@ -45,6 +65,9 @@ public class PauseMenu : MonoBehaviour
         isPaused = true;
         Time.timeScale = 0f; // Freezes the game time when paused
 
+        if (volumeSlider != null) volumeSlider.value = PlayerPrefs.GetFloat("MasterVolume", 1f); // Update the volume slider to reflect the current volume setting
+        if (sensitivitySlider != null) sensitivitySlider.value = PlayerPrefs.GetFloat("MouseSensitivity", 0.5f); // Update the sensitivity slider to reflect the current sensitivity setting
+
         if (playerController != null) playerController.enabled = false; // Disable player controls when the game is paused
         if (pausePanel != null) pausePanel.SetActive(true);
         Cursor.lockState = CursorLockMode.None; // Unlocks the cursor when the game is paused
@@ -66,5 +89,23 @@ public class PauseMenu : MonoBehaviour
         isPaused = false; // Reset the pause state before quitting to the main menu
         Time.timeScale = 1f; // Reset time scale to normal before quitting and loading the main menu scene
         SceneManager.LoadScene("MainMenu");
+    }
+
+    public void SetVolume(float volume) // Sets the game's master volume
+    {
+        AudioListener.volume = volume; // Adjusts the game's master volume based on the slider value
+        PlayerPrefs.SetFloat("MasterVolume", volume); // Saves the new volume setting to PlayerPrefs
+        PlayerPrefs.Save(); // Ensures the new volume setting is saved immediately
+    }
+
+    public void SetSensitivity(float sensitivity)
+    {
+        PlayerPrefs.SetFloat("MouseSensitivity", sensitivity); // Saves the new mouse sensitivity setting to PlayerPrefs
+        PlayerPrefs.Save(); // Ensures the new sensitivity setting is saved immediately
+
+        if (firstPersonController != null)
+        {
+            firstPersonController.mouseSensitivity = sensitivity; // Updates the mouse sensitivity in the FirstPersonController script
+        }
     }
 }
