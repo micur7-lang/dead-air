@@ -6,7 +6,7 @@ public class FirstPersonController : MonoBehaviour
 {
     [Header("Movement & Look")]
     public float moveSpeed = 5f; // How fast the player will be able to move
-    public float mouseSensitivity = 0.15f; // How sensitive the mouse will be when looking around
+    public float mouseSensitivity = 0.5f; // How sensitive the mouse will be when looking around
     public Transform cameraTransform; // The transform of the camera that will be used for looking around
 
     private CharacterController controller; // The CharacterController component attached to the player
@@ -25,6 +25,8 @@ public class FirstPersonController : MonoBehaviour
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     private void Start()
     {
+        AudioListener.volume = PlayerPrefs.GetFloat("MasterVolume", 1f); // Set the game's master volume to the saved value
+        mouseSensitivity = PlayerPrefs.GetFloat("MouseSensitivity", 0.5f); // Set the game's mouse sensitivity to the saved value
         Cursor.lockState = CursorLockMode.Locked; // Locks the cursor to the center of the screen, so it doesn't move around while looking
         Cursor.visible = false; // Makes the cursor invisible while the game is running
     }

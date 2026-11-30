@@ -1,6 +1,7 @@
 using TMPro;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class MainMenu : MonoBehaviour
 {
@@ -23,10 +24,17 @@ public class MainMenu : MonoBehaviour
 
     private bool isLoading;
 
+    public Slider volumeSlider; // Reference to the volume slider in the main menu
+    public Slider sensitivitySlider; // Reference to the sensitivity slider in the main menu
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     private void Start()
     {
         string saved = PlayerPrefs.GetString(OperatorNameKey, "");
+        float savedVolume = PlayerPrefs.GetFloat("MasterVolume", 1f); // Default volume is 1 (max)
+        float savedSensitivity = PlayerPrefs.GetFloat("MouseSensitivity", 0.5f); // Default sensitivity is 0.5
+
+        AudioListener.volume = savedVolume; // Set the game's master volume to the saved value
 
         // The radio in the background only shows the name now; the player types it in the name panel.
         if (operatorNameInput != null)
@@ -45,6 +53,18 @@ public class MainMenu : MonoBehaviour
 
         if (namePanel != null) namePanel.SetActive(false);
         ClearError();
+
+        if (volumeSlider != null)
+        {
+            volumeSlider.value = savedVolume;
+            volumeSlider.onValueChanged.AddListener(SetVolume);
+        }
+
+        if (sensitivitySlider != null)
+        {
+            sensitivitySlider.value = savedSensitivity;
+            sensitivitySlider.onValueChanged.AddListener(SetSensitivity);
+        }
     }
 
     // START button: hide the menu buttons and show the name panel.
@@ -108,5 +128,18 @@ public class MainMenu : MonoBehaviour
     private void ClearError()
     {
         if (nameErrorText != null) nameErrorText.text = "";
+    }
+
+    public void SetVolume(float volume)
+    {
+        AudioListener.volume = volume; // Set the game's master volume to the slider value
+        PlayerPrefs.SetFloat("MasterVolume", volume);
+        PlayerPrefs.Save();
+    }
+
+    public void SetSensitivity(float sensitivity)
+    {
+        PlayerPrefs.SetFloat("MouseSensitivity", sensitivity);
+        PlayerPrefs.Save();
     }
 }
