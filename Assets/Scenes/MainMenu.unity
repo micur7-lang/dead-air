@@ -5324,7 +5324,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: -310}
+  m_AnchoredPosition: {x: 0, y: -345}
   m_SizeDelta: {x: 350, y: 80}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1408936690
@@ -7082,7 +7082,8 @@ MonoBehaviour:
   m_text: "<size=22><color=#FF4637>DESIGN & PROGRAMMING</color></size>\r\nAmit Bhattarai\r\nMichael
     Curbeam\r\n\r\n<size=22><color=#FF4637>AI VOICE</color></size>\r\nLlama 3.2 via
     Ollama\r\n\r\n<size=22><color=#FF4637>ASSETS</color></size>\r\nSci-Fi Styled
-    Modular Pack \xB7 Unity Starter Assets"
+    Modular Pack \xB7 Unity Starter Assets\n\n<size=22><color=#FF4637>AUDIO & SFX</color></size>\nSound
+    Effects & Music acquired via Pixabay"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
