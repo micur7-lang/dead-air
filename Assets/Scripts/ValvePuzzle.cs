@@ -20,6 +20,9 @@ public class ValvePuzzle : MonoBehaviour
     [Header("Valves (in order: A, B, C, D)")]
     [SerializeField] private ValveStation[] valves = new ValveStation[4];
 
+    [Header("Missing Handle")]
+    [SerializeField] private bool randomizeMissingHandle = true; // pick a random valve to be missing its handle each playthrough
+
     [Header("Pressure Settings")]
     [SerializeField] private int[] startPressures = { 65, 50, 25, 70 };
     [SerializeField] private int pressureDrop = 40;
@@ -65,6 +68,8 @@ public class ValvePuzzle : MonoBehaviour
 
     private static readonly string[] Letters = { "A", "B", "C", "D" };
 
+    private int missingHandleIndex = -1;
+
     private void Start()
     {
         // Find the oxygen system and radio automatically if they were left empty.
@@ -75,6 +80,21 @@ public class ValvePuzzle : MonoBehaviour
         {
             if (valves[i] != null) valves[i].Setup(this, i);
             else Debug.LogWarning("ValvePuzzle: valve slot " + i + " is empty.");
+        }
+
+        // Pick which valve is missing its handle this playthrough.
+        if (randomizeMissingHandle)
+        {
+            missingHandleIndex = Random.Range(0, valves.Length);
+            for (int i = 0; i < valves.Length; i++)
+                if (valves[i] != null) valves[i].SetRequiresHandle(i == missingHandleIndex);
+
+            Debug.Log("ValvePuzzle: valve " + Letters[missingHandleIndex] + " is missing its handle this run.");
+        }
+        else
+        {
+            for (int i = 0; i < valves.Length; i++)
+                if (valves[i] != null && valves[i].IsMissingHandle) missingHandleIndex = i;
         }
 
         ResetPressures();
@@ -254,6 +274,18 @@ public class ValvePuzzle : MonoBehaviour
 
     // ---------- AI Radio ----------
 
+    // Called by ValveStation when the missing handle gets attached.
+    public void RefreshRadio()
+    {
+        UpdateRadio();
+    }
+
+    // True if one valve still needs its handle attached.
+    private bool HandleStillMissing()
+    {
+        return missingHandleIndex >= 0 && valves[missingHandleIndex] != null && valves[missingHandleIndex].IsMissingHandle;
+    }
+
     // Sends the pump manual, live readings and the safest next valve to the radio AI.
     private void UpdateRadio()
     {
@@ -287,6 +319,14 @@ public class ValvePuzzle : MonoBehaviour
             return sb.ToString();
         }
 
+        if (HandleStillMissing())
+        {
+            string letter = Letters[missingHandleIndex];
+            sb.Append("NOTE: Valve ").Append(letter).Append(" is missing its handle. It came loose in the earthquake and is lying somewhere in the Pump Room. ")
+              .Append("The diver must find the loose valve handle and attach it to valve ").Append(letter)
+              .Append(" before that valve can turn. If the diver says a valve won't turn or is missing a handle, tell them to search the room for it. ");
+        }
+
         List<int> solution = FindSolution(pressures);
         string nextValve = solution != null && solution.Count > 0 ? Letters[solution[0]] : "none";
 
@@ -309,7 +349,11 @@ public class ValvePuzzle : MonoBehaviour
         List<int> solution = FindSolution(pressures);
         string nextValve = solution != null && solution.Count > 0 ? Letters[solution[0]] : "?";
 
+        string handleNote = HandleStillMissing()
+            ? " Valve " + Letters[missingHandleIndex] + " is missing its handle: find it in the Pump Room and attach it."
+            : "";
+
         return "[STATIC / OFFLINE MANUAL BACKUP] Gauges " + GaugeReadout() +
-               ". Bring all gauges to " + safeLevel + " or lower. Safest next valve: " + nextValve + ".";
+               ". Bring all gauges to " + safeLevel + " or lower. Safest next valve: " + nextValve + "." + handleNote;
     }
 }

@@ -26,11 +26,23 @@ public class ValveStation : MonoBehaviour, IInteractable
 
     public string Letter => valveLetter;
 
+    // True while this valve still needs the handle attached before it can turn.
+    public bool IsMissingHandle => requiresHandle && !handleAttached;
+
     // Called by ValvePuzzle when the level starts.
     public void Setup(ValvePuzzle owner, int index)
     {
         puzzle = owner;
         valveIndex = index;
+    }
+
+    // Called by ValvePuzzle at the start of the level to decide (at random) which valve is missing its handle.
+    // Hides this valve's wheel if it needs the handle, shows it otherwise.
+    public void SetRequiresHandle(bool needsHandle)
+    {
+        requiresHandle = needsHandle;
+        handleAttached = false;
+        if (wheel != null) wheel.gameObject.SetActive(!needsHandle);
     }
 
     // Shown on screen as "[E] Turn Valve A".
@@ -64,6 +76,8 @@ public class ValveStation : MonoBehaviour, IInteractable
 
                 HudMessage hud = FindFirstObjectByType<HudMessage>();
                 if (hud != null) hud.Show("VALVE HANDLE ATTACHED TO VALVE " + valveLetter);
+
+                if (puzzle != null) puzzle.RefreshRadio(); // let the radio operator know the handle is back on
             }
             else // If the player doesn't have a handle, show a message that the valve is missing its handle.
             {
