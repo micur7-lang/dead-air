@@ -4,7 +4,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // Interactable security keypad next to the Blast Door.
-// Pressing [E] opens a 4-symbol HUD keypad where the player enters Anchor -> Beacon -> Bulkhead -> Trench.
+// Pressing [E] opens a 4-symbol HUD keypad where the player enters the 4-glyph override sequence.
+// The order is shuffled every playthrough by GlyphSequenceRandomizer (if it's in the scene).
 public class BlastDoorKeypad : MonoBehaviour, IInteractable
 {
     [Header("Door & Player References")]
@@ -17,7 +18,8 @@ public class BlastDoorKeypad : MonoBehaviour, IInteractable
     [SerializeField] private TMP_Text feedbackStatusText;
 
     [Header("Required 4-Symbol Code")]
-    [SerializeField] private List<string> correctCode = new List<string>
+    [SerializeField]
+    private List<string> correctCode = new List<string>
     {
         "ANCHOR",
         "BEACON",
@@ -56,7 +58,7 @@ public class BlastDoorKeypad : MonoBehaviour, IInteractable
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-            
+
     }
 
     // Displays the keypad panel, resets any previous input, and unlocks the mouse cursor to click buttons.
@@ -99,6 +101,16 @@ public class BlastDoorKeypad : MonoBehaviour, IInteractable
         }
     }
 
+    // Called by GlyphSequenceRandomizer at the start of the level to set this playthrough's code.
+    public void SetCorrectCode(List<string> newCode)
+    {
+        if (newCode == null || newCode.Count != 4) return;
+
+        correctCode = new List<string>();
+        foreach (string symbol in newCode)
+            correctCode.Add(symbol.ToUpper());
+    }
+
     // Clears the current entered symbols so the player can retry.
     public void ClearSequence()
     {
@@ -119,7 +131,7 @@ public class BlastDoorKeypad : MonoBehaviour, IInteractable
         sequenceDisplayText.text = $"[ {slots[0]} ]  [ {slots[1]} ]  [ {slots[2]} ]  [ {slots[3]} ]";
     }
 
-    // Checks if the 4 entered symbols match Anchor -> Beacon -> Bulkhead -> Trench in exact order.
+    // Checks if the 4 entered symbols match this playthrough's sequence in exact order.
     private void ValidateCode()
     {
         for (int i = 0; i < 4; i++)

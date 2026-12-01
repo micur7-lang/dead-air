@@ -19,6 +19,12 @@ public class InspectableClue : MonoBehaviour, IInteractable
     // Supplies the action text shown next to "[E]" when the player aims at this clue.
     public string GetPromptText() => promptLabel;
 
+    // Lets other scripts change the clue text at runtime (e.g. the security note matching the shuffled door code).
+    public void SetDescription(string newDescription)
+    {
+        clueDescription = newDescription;
+    }
+
     public void Interact()
     {
         if (inspectPanel == null) return;
@@ -34,16 +40,16 @@ public class InspectableClue : MonoBehaviour, IInteractable
         inspectBodyText.text = clueDescription + "\n\n<size=80%>[E] Close   |   [T] Radio Ops</size>";
         inspectPanel.SetActive(true);
     }
-    
+
     // Start is called once before the first execution of Update after the MonoBehaviour is created
     void Start()
     {
-        
+
     }
 
     // Update is called once per frame
     void Update()
     {
-        
+
     }
 }

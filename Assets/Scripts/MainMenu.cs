@@ -106,6 +106,7 @@ public class MainMenu : MonoBehaviour
         PlayerPrefs.SetString(OperatorNameKey, chosenName);
         PlayerPrefs.DeleteKey(OllamaNPCChat.AlignmentKey); // Clear any previous alignment choice so the player can make a new choice every playthrough.
         PlayerPrefs.Save();
+        LevelIntro.ResetPlayed(); // new game: level intros play again
 
         // Play the radio intro first if it's set up; otherwise go straight to Level 1.
         if (introSequence != null)
@@ -147,8 +148,8 @@ public class MainMenu : MonoBehaviour
     {
         Application.Quit(); // Quit the application (only works in a built game, not in the editor)
 
-        #if UNITY_EDITOR
+#if UNITY_EDITOR
         UnityEditor.EditorApplication.isPlaying = false; // Stop play mode in Unity Editor as well
-        #endif
+#endif
     }
 }
