@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Text;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 // GlyphSequenceRandomizer.cs
 // Put this on an empty "GlyphRandomizer" object in Level 1.
@@ -33,9 +34,13 @@ public class GlyphSequenceRandomizer : MonoBehaviour
         "Stay in character, speak in 1-3 short sentences under 60 words, and never claim to open doors or move items yourself. " +
         "LEVEL 1 MANUAL KEY: Circle with 3 lines = Anchor. Triangle with dot = Beacon. Square with cross = Bulkhead. Diamond = Trench. " +
         "TODAY'S BLAST DOOR OVERRIDE SEQUENCE (it changes every shift): {SEQUENCE}. " +
-        "If the player describes the 4 glyphs, identify their names. When they ask for the door code or sequence, give it in exactly this order: {SEQUENCE}. Never give any other order.";
+        "STRICT RULE: Do not reveal the glyph names or the blast door ovveride sequence if the diver just asks for the code. " +
+        "First, require the diver to describe the glyph shapes they found on the plaques (at least the 2 middle shapes not listed on their security note, or all 4 shapes). " +
+        "Only after the diver describes those shapes in the conversation may you translate the shapes and give them the full overrdide sequence.";
 
-    // This playthrough's order, e.g. TRENCH, ANCHOR, BEACON, BULKHEAD.
+    public static List<string> SavedRunSequence { get; private set; } = new List<string>();
+    public static string SavedFallbackHint { get; private set; } = "";
+    public static string SavedReadableSequence { get; private set; } = "";
     public List<string> CurrentSequence { get; private set; } = new List<string>();
 
     private IEnumerator Start()
@@ -82,6 +87,10 @@ public class GlyphSequenceRandomizer : MonoBehaviour
             .Replace("{NAME}", aiName.Trim())
             .Replace("{SEQUENCE}", sequenceText);
 
+        SavedRunSequence = new List<string>(CurrentSequence);
+        SavedFallbackHint = BuildFallbackHint(order);
+        SavedReadableSequence = sequenceText;
+
         radioChat.UpdateMissionContext(instructions, BuildFallbackHint(order));
 
         // If the Level 1 choice was already saved (e.g. when testing), re-apply it on top of the new instructions.
@@ -118,5 +127,48 @@ public class GlyphSequenceRandomizer : MonoBehaviour
         }
         sb.Append(".");
         return sb.ToString();
+    }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void RegisterSceneHook()
+    {
+        SceneManager.sceneLoaded -= OnSceneLoaded;
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
+    {
+        if (scene.name != "Level2_LowerDeck") return;
+        // If the player is starting Level 2, make sure the radio operator has the same sequence as Level 1, so they can still give the correct instructions.
+        if (SavedRunSequence == null || SavedRunSequence.Count != 4) return;
+
+        var keypad = FindFirstObjectByType<BlastDoorKeypad>();
+        if (keypad != null)
+        {
+            keypad.SetCorrectCode(SavedRunSequence);
+        }
+
+        var radio = FindFirstObjectByType<OllamaNPCChat>();
+        if (radio != null)
+        {
+            radio.StartCoroutine(ApplyLevel2RadioContext(radio));
+        }
+    }
+
+    private static IEnumerator ApplyLevel2RadioContext(OllamaNPCChat radio)
+    {
+        // Wait one frame so the radio finishes its own setup first, then send it the new sequence.
+        yield return null;
+
+        string level2extraContext = 
+            $"LEVEL 1 MANUAL KEY: Circle with 3 lines = Anchor. Triangle with dot = Beacon. Square with cross = Bulkhead. Diamond = Trench. " +
+            $"TODAY'S BLAST DOOR OVERRIDE SEQUENCE (carried over from Upper Deck): {SavedReadableSequence}. " +
+            $"If the diver asks for the blast door glyph code or sequence, give them this exact sequence directly since they already solved it in the Upper Deck.";
+
+        radio.AppendMissionContext(level2extraContext, SavedFallbackHint);
+
+        // If the Level 2 choice was already saved (e.g. when testing), re-apply it on top of the new instructions.
+        if (PlayerPrefs.HasKey(OllamaNPCChat.AlignmentKey))
+            radio.SetOperatorAlignment(PlayerPrefs.GetInt(OllamaNPCChat.AlignmentKey, 0) == 1);
     }
 }

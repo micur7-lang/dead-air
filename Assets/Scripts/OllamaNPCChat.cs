@@ -221,6 +221,18 @@ public class OllamaNPCChat : MonoBehaviour
         offlineFallbackHint = newFallbackHint;
     }
 
+    public void AppendMissionContext(string extraInstructions, string extraFallbackHint)
+    {
+        if (!string.IsNullOrWhiteSpace(extraInstructions))
+        {
+            npcInstructions += " " + extraInstructions.Trim();
+        }
+        if (!string.IsNullOrWhiteSpace(extraFallbackHint))
+        {
+            offlineFallbackHint += "\n" + extraFallbackHint.Trim();
+        }
+    } 
+
     // ---------------------------------------------------------------------------------------
     // RADIO PANEL ACTIONS (Keyboard-Driven)
     // ---------------------------------------------------------------------------------------
