@@ -26,7 +26,7 @@ public class LevelIntro : MonoBehaviour
     {
         "UPPER DECK CLEARED",
         "Descending to the Lower Deck...",
-        "STATION 84 · LOWER DECK · FLOODING IN PROGRESS"
+        "STATION 84 ï¿½ LOWER DECK ï¿½ FLOODING IN PROGRESS"
     };
 
     [TextArea(1, 3)]
@@ -66,6 +66,9 @@ public class LevelIntro : MonoBehaviour
     // Call this when a brand-new game starts (from the main menu) so intros play again.
     public static void ResetPlayed() => playedLevels.Clear();
 
+    // True while the intro is playing, false after it ends. Other scripts can check this to know if the player is frozen.
+    public static bool IsPlaying { get; private set; } = false;
+
     private bool skipRequested;
     private bool finished;
     private bool done;
@@ -87,6 +90,7 @@ public class LevelIntro : MonoBehaviour
         playedLevels.Add(levelName);
 
         SetPlayerFrozen(true);
+        IsPlaying = true;
         introPanel.SetActive(true);
         if (continueText != null) continueText.gameObject.SetActive(false);
         startTime = Time.unscaledTime;
@@ -172,6 +176,7 @@ public class LevelIntro : MonoBehaviour
     {
         done = true;
         introPanel.SetActive(false);
+        IsPlaying = false;
         SetPlayerFrozen(false);
     }
 

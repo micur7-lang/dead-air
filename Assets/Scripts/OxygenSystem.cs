@@ -48,6 +48,8 @@ public class OxygenSystem : MonoBehaviour
         if (isDead || puzzleCompleted)
             return;
 
+        if (LevelIntro.IsPlaying) return; // Don't allow the player to lose oxygen during the level intro sequence.
+        
         // Determine the active oxygen drain rate based on the player's location and rebreather status.
         float activeDrainRate = 0f;
         if (inFloodedCorridor) // If the player is in the flooded corridor, oxygen drains faster no matter what.

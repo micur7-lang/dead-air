@@ -2448,14 +2448,14 @@ MonoBehaviour:
   fileBody: 'Uplink to the surface requires authorization before any research data
     can be transmitted.
 
-    
+
 
     RESEARCH UPLINK CODE:  {CODE}
 
-    
 
-    Property
-    of Station 84. Confidential.'
+
+    Property of Station
+    84. Confidential.'
 --- !u!65 &196729376
 BoxCollider:
   m_ObjectHideFlags: 0
@@ -25011,6 +25011,33 @@ RectTransform:
   m_CorrespondingSourceObject: {fileID: 2793595615037377172, guid: a14ba43c43f7b49be8d954357dc9f5c0, type: 3}
   m_PrefabInstance: {fileID: 1843465537}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &1843465539 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3660887833450497031, guid: a14ba43c43f7b49be8d954357dc9f5c0, type: 3}
+  m_PrefabInstance: {fileID: 1843465537}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67db9e8f0e2ae9c40bc1e2b64352a6b4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!114 &1843465540 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 7399930338895061735, guid: a14ba43c43f7b49be8d954357dc9f5c0, type: 3}
+  m_PrefabInstance: {fileID: 1843465537}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 67db9e8f0e2ae9c40bc1e2b64352a6b4, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+--- !u!1 &1843465541 stripped
+GameObject:
+  m_CorrespondingSourceObject: {fileID: 6523816859575627181, guid: a14ba43c43f7b49be8d954357dc9f5c0, type: 3}
+  m_PrefabInstance: {fileID: 1843465537}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &1856548978 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 434880, guid: d958a3a196d271942ba6a229a5d5ccd8, type: 3}
@@ -27763,7 +27790,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: '[ Press SPACE to conitnue ]'
+  m_text: '[ Press SPACE to continue ]'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
@@ -29537,11 +29564,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 474b2242358694542ba5409b8f6b62ab, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  pausePanel: {fileID: 0}
+  pausePanel: {fileID: 1843465541}
   playerController: {fileID: 1872433084}
   aiChat: {fileID: 1108203464162511166}
-  volumeSlider: {fileID: 0}
-  sensitivitySlider: {fileID: 0}
+  volumeSlider: {fileID: 1843465540}
+  sensitivitySlider: {fileID: 1843465539}
   firstPersonController: {fileID: 1872433084}
 --- !u!1 &8390399564423110890
 GameObject:
