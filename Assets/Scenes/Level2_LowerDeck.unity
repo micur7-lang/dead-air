@@ -19536,7 +19536,7 @@ RectTransform:
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
   m_AnchorMin: {x: 0, y: 1}
   m_AnchorMax: {x: 0, y: 1}
-  m_AnchoredPosition: {x: 20.000017, y: -115}
+  m_AnchoredPosition: {x: 20.000017, y: -155}
   m_SizeDelta: {x: 450, y: 50}
   m_Pivot: {x: 0, y: 1}
 --- !u!114 &1389403063
@@ -25316,6 +25316,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   inventoryHudText: {fileID: 2110697541}
   hudMessage: {fileID: 830150039}
+  levelObjective: Solve the valve puzzle to stop the oxygen drain.
   securityNoteHint: 'NOTE: Sequence begins with ANCHOR (1st) and ends with TRENCH
     (4th).'
 --- !u!114 &1872433091

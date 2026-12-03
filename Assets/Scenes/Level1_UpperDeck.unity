@@ -13280,7 +13280,7 @@ MonoBehaviour:
   - Triangle with dot
   - Square with cross
   - Diamond
-  playerInventory: {fileID: 0}
+  playerInventory: {fileID: 1872433090}
   securityNoteText: 'NOTE: Sequence begins with {FIRST} (1st) and ends with {LAST}
     (4th).'
   level1Instructions: 'You are {NAME}, the radio operator aboard the ship Meridian

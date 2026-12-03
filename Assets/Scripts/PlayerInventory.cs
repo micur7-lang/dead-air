@@ -8,6 +8,8 @@ public class PlayerInventory : MonoBehaviour
     [Header("HUD")]
     public TextMeshProUGUI inventoryHudText;
     public HudMessage hudMessage;
+    [TextArea(1, 2)]
+    public string levelObjective = "Use your companion and the glyphs descriptions to unlock the blast door.";
 
     [Header("Level 1: Security Note Hint")]
     [TextArea(2, 4)]
@@ -69,9 +71,13 @@ public class PlayerInventory : MonoBehaviour
         if (inventoryHudText == null)
             return;
 
+        string objectiveLine = string.IsNullOrWhiteSpace(levelObjective) // Check if the levelObjective is empty or whitespace
+            ? ""
+            : "\nOBJECTIVE: " + levelObjective; // Adds the objective line to the HUD if it's not empty
+
         if (items.Count == 0)
         {
-            inventoryHudText.text = "INVENTORY: [Empty]";
+            inventoryHudText.text = "INVENTORY: [Empty]" + objectiveLine;
             return;
         }
 
@@ -84,6 +90,6 @@ public class PlayerInventory : MonoBehaviour
                 display.Add(item);
         }
 
-        inventoryHudText.text = "INVENTORY: " + string.Join(" | ", display);
+        inventoryHudText.text = "INVENTORY: " + string.Join(" | ", display) + objectiveLine; // Join the items with a separator and add the objective line
     }
 }
