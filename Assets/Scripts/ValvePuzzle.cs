@@ -322,9 +322,9 @@ public class ValvePuzzle : MonoBehaviour
         if (HandleStillMissing())
         {
             string letter = Letters[missingHandleIndex];
-            sb.Append("NOTE: Valve ").Append(letter).Append(" is missing its handle. It came loose in the earthquake and is lying somewhere in the Pump Room. ")
-              .Append("The diver must find the loose valve handle and attach it to valve ").Append(letter)
-              .Append(" before that valve can turn. If the diver says a valve won't turn or is missing a handle, tell them to search the room for it. ");
+            sb.Append($" IMPORTANT: Valve {letter} is currently missing its handle. It came loose during the earthquake and is lying somewhere in the level. ")
+              .Append($"If the diver needs to turn Valve {letter} (or says Valve {letter} has no handle), ")
+              .Append("tell them to search the side corridors off the main room for the spare red valve handle and attach it first.");
         }
 
         List<int> solution = FindSolution(pressures);
