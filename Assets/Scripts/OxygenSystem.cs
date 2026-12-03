@@ -7,7 +7,7 @@ public class OxygenSystem : MonoBehaviour
 {
     [Header("Oxygen Settings")]
     public float maxOxygen = 100f;
-    public float generalOxygenLossPerSecond = 0.30f; // How much oxygen is lost per second in general.
+    public float generalOxygenLossPerSecond = 0.35f; // How much oxygen is lost per second in general.
     public float corridorLossPerSecond = 15f; // How much oxygen is lost per second while in the corridor.
 
     [Header("Oxygen HUD")]
