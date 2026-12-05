@@ -114,6 +114,16 @@ public class FinalCodeEntry : MonoBehaviour
         else gameEnding.ChooseDivertPower();                 // Ending: Payload
     }
 
+    // Hook a LEAVE button to this: closes the panels and lets the player go find the code.
+    // Walking back into the Final Chamber opens the choice again.
+    public void LeaveToSearch()
+    {
+        if (codePanel != null) codePanel.SetActive(false);
+        if (gameEnding != null) gameEnding.ReturnToExploring();
+        if (HudMessage.Instance != null)
+            HudMessage.Instance.Show("FIND THE CODE, THEN RETURN TO THE FINAL CHAMBER");
+    }
+
     // Hook the BACK button to this: returns to the two choices.
     public void Back()
     {

@@ -58,7 +58,7 @@ public class GameEndingTrigger : MonoBehaviour
     // Update is called once per frame
     void Update()
     {
-        
+
     }
 
     private void OnTriggerEnter(Collider other) // Checks if the player has entered the trigger zone and initiates the ending sequence if so.
@@ -148,6 +148,21 @@ public class GameEndingTrigger : MonoBehaviour
 
         if (endingCanvasGroup != null)
             endingCanvasGroup.alpha = 1f;
+    }
+
+    // Lets the player step away from the final choice (for example to go find a missing code).
+    // Closes the choice, gives control back, and lets the trigger fire again when the player walks back in.
+    public void ReturnToExploring()
+    {
+        if (choiceMade) return;
+
+        triggered = false;
+        if (choicePanel != null) choicePanel.SetActive(false);
+        if (oxygenSystem != null) oxygenSystem.enabled = true;
+        if (playerController != null) playerController.enabled = true;
+
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
     }
 
     public void ReturnToMainMenu()
