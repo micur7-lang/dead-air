@@ -297,6 +297,10 @@ public class OllamaNPCChat : MonoBehaviour
         playerInput.text = "";
         AddToTranscript("You", playerMessage);
 
+        // Checks if the player's message describes any glyph shapes and updates the AI's lock/unlock rule before sending the request to Ollama.
+        // Ultimately, this allows the AI to respond with the correct blast door sequence based on the player's correct description of the glyphs.
+        GlyphSequenceRandomizer.RegisterPlayerChatDescription(playerMessage);
+
         // A coroutine can wait for the web request without freezing the game.
         StartCoroutine(RequestReply(playerMessage));
     }
