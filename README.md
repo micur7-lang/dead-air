@@ -4,7 +4,7 @@
 
 ---
 
-## 1. Team Members & AI-Use Disclosure
+## Team Members & AI-Use Disclosure
 
 * **Team Members:**
   * **Amit Bhattaria**
@@ -16,7 +16,7 @@
 
 ---
 
-## 2. Unity Version & How to Run the Project
+## Unity Version & How to Run the Project
 
 * **Unity Editor Version:** **Unity 6** (`6000.0.56f1`)
 * **Prerequisites:**
@@ -24,7 +24,7 @@
   * [Ollama](https://ollama.com/) installed locally with the `llama3.2:3b` model pulled (optional—the game includes an automatic offline fallback mode if Ollama is not running)
 
 ### AI Setup + Game/download Setup 
-**Start Local AI Service:**
+1. **Start Local AI Service:**
    * Open a terminal and ensure the model is downloaded:
      ```bash
      ollama pull llama3.2:3b
@@ -43,7 +43,7 @@
 
 ---
 
-## 3. Controls & Full Walkthrough
+## Controls & Full Walkthrough
 
 ### Controls
 | Input | Action |
@@ -55,6 +55,7 @@
 | **T** | Open Channel 7 Radio (AI Chat) — pauses player movement while typing |
 | **Enter** | Transmit message to the Radio Operator while chat is open |
 | **Tab** | Close Channel 7 Radio and return to movement |
+| **N** | Save override code to Notebook (while viewing a code file in Level 2) |
 | **Left Mouse Click** | Click menu buttons, pause/sensitivity sliders, and UI prompts |
 
 ---
@@ -93,15 +94,20 @@
    * Each valve starts at a different pressure reading; your goal is to shift all valves to **25 or under** before running out of oxygen.
    * Because turning one valve affects connected pipes/neighboring valves, you can either calculate the adjustments directly or press **`T`** to tell **Ops** the current valve readings so Ops can recommend the optimal turns.
    * Once all valves are at **25 or below**, the pump stabilizes and the oxygen drain stops.
-4. **Choose Your Ending:**
-   * With the lower deck stabilized, proceed down the main connecting corridor to the control room on the far side of the deck.
-   * Once you walk through the end of the hallway, a choice screen triggers where you choose one of **two endings**:
+4.   **Collect Override Code Files:** 
+    * After completing the puzzle, walking down the newly opened main hallway triggers the final choice chamber. However, you must have at least one override code saved in your notebook to unlock an ending.
+    * Go back to the hallway where you found the valve handle and search the tables beside it for the **Medical Override Code** and **Research Uplink Code** files.
+    * While inspecting a code file (`E`), press **`N`** to record its 4-digit code into your notebook (these codes randomize every playthrough).
+5. **Choose Your Ending:**
+   * With the lower deck stabilized and the override codes collected, proceed back down the main connecting corridor to the control room on the far side of the deck.
+   * Once you walk through the end of the hallway, the choice screen triggers where you choose one of **two endings**:
      * **Ending 1 — Save Dr. Okafor:** Prioritize the medical rescue override to save **Dr. Okafor**, who is trapped in the flooded lower section.
      * **Ending 2 — Secure Company Data:** Prioritize the corporate uplink override to transmit Station 84's research files back to the company aboard the *Meridian*.
+   * To choose an ending, you click whichever one you want to choose, and then enter the override code that you collected to beat the game. 
 
 ---
 
-## 4. AI Setup & Technical Architecture Explanation
+## AI Setup & Technical Architecture Explanation
 
 ### Model & Connection Architecture
 * **Service & Model:** Local **Ollama** server running **`llama3.2:3b`** (zero external cloud dependencies; **no private API keys are used or stored**).
@@ -117,6 +123,7 @@
   * `SetOperatorName()` personalizes the system prompt and radio header (`RADIO · CHANNEL 7 // <NAME>`) using the name entered on the Start Screen (`PlayerPrefs`).
   * `SetOperatorAlignment()` appends behavioral directives depending on whether the player told Ops the truth about the director's earthquake log (protective of survivors vs. loyal to company data).
   * `UpdateMissionContext()` and `AppendMissionContext()` swap the system instructions between Level 1 (glyph manual) and Level 2 (valve puzzle + missing handle in the side corridors).
+* **Code-Side Puzzle Verification (`GlyphSequenceRandomizer.cs`):** Tracks which glyphs the player has accurately described in chat (`RegisterPlayerChatDescription()`) and checks `PlayerInventory` for the Security Note before dynamically flipping the injected `{STATUS_RULE}` from `PUZZLE STATUS: LOCKED` to `PUZZLE STATUS: VERIFIED COMPLETE`— preventing the AI from leaking the randomized blast door code early or being manipulated by false claims, such as "I have the note".
 
 ### Offline Fallback System (No Soft-Locks)
 * To guarantee the game remains 100% playable even if Ollama is not installed, not running, returns an empty response, or fails JSON parsing, `OllamaNPCChat.cs` implements an automatic **`offlineFallbackHint`** system:
@@ -124,7 +131,7 @@
 
 ---
 
-## 5. Sources & Credits
+## Sources & Credits
 
 * **3D Environment & Modular Assets:**
   * *Sci-Fi Styled Modular Pack* by **karboosx** — Unity Asset Store (Standard Unity Asset Store EULA)
@@ -150,7 +157,7 @@
 
 ---
 
-## 6. Playtesting & Iterative Improvements
+## Playtesting & Iterative Improvements
 
 We conducted structured playtesting with **two outside playtesters** (Amit's friend and Michael's younger brother) across both levels and implemented the following changes based on their observations:
 
