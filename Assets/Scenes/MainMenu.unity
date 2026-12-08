@@ -4403,7 +4403,12 @@ MonoBehaviour:
     <color=#FF4637><b>T</b></color><pos=35%>Talk
     on the radio
 
-    <color=#FF4637><b>P</b></color><pos=35%>Pause'
+    <color=#FF4637><b>TAB</b></color><pos=35%>Close Radio Chat
+
+    <color=#FF4637><b>P</b></color><pos=35%>Pause
+
+    <color=#FF4637><b>N</b></color><pos=35%>Save
+    to Notebook'
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
   m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
