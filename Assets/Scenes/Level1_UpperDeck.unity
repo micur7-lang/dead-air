@@ -15184,6 +15184,7 @@ MonoBehaviour:
     m_Bits: 4294967295
   interactionPromptText: {fileID: 351156011}
   radioChat: {fileID: 1108203464162511166}
+  inspectPanel: {fileID: 1215508898}
 --- !u!114 &1872433090
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -15198,6 +15199,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   inventoryHudText: {fileID: 392503550}
   hudMessage: {fileID: 763419359}
+  levelObjective: Use your companion and the glyphs descriptions to unlock the blast
+    door.
   securityNoteHint: 'NOTE: Sequence begins with ANCHOR (1st) and ends with TRENCH
     (4th).'
 --- !u!1001 &2036514744
