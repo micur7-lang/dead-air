@@ -13300,8 +13300,7 @@ MonoBehaviour:
     (ONLY these 4 glyph names exist\u2014never invent names like 'Chevron'): a circle
     resting over three horizontal lines = Anchor; a circle flanked by left and right
     chevrons (<o>) = Beacon; a cross enclosed inside square brackets ([+]) = Bulkhead;
-    a tall hollow diamond bisected by a horizontal line = Trench. TODAY'S BLAST DOOR
-    OVERRIDE SEQUENCE (it changes every shift): {SEQUENCE}. {STATUS_RULE}"
+    a tall hollow diamond bisected by a horizontal line = Trench. {STATUS_RULE}"
 --- !u!4 &1647505939
 Transform:
   m_ObjectHideFlags: 0

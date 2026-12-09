@@ -42,9 +42,7 @@ public class GlyphSequenceRandomizer : MonoBehaviour
         "a circle flanked by left and right chevrons (<o>) = Beacon; " +
         "a cross enclosed inside square brackets ([+]) = Bulkhead; " +
         "a tall hollow diamond bisected by a horizontal line = Trench. " +
-        "TODAY'S BLAST DOOR OVERRIDE SEQUENCE (it changes every shift): {SEQUENCE}. " +
         "{STATUS_RULE}";
-
     public static List<string> SavedRunSequence { get; private set; } = new List<string>();
     public static string SavedFallbackHint { get; private set; } = "";
     public static string SavedReadableSequence { get; private set; } = "";
@@ -196,31 +194,45 @@ public class GlyphSequenceRandomizer : MonoBehaviour
             ? string.Join(", ", describedGlyphs)
             : "none yet";
 
+        // Compute exactly which required glyphs have NOT been described in chat yet.
+        var missing = new List<string>();
+        if (HasSecurityNote())
+        {
+            if (!describedGlyphs.Contains(CurrentSequence[1])) missing.Add(CurrentSequence[1]);
+            if (!describedGlyphs.Contains(CurrentSequence[2])) missing.Add(CurrentSequence[2]);
+        }
+        else
+        {
+            foreach (string g in CurrentSequence)
+                if (!describedGlyphs.Contains(g)) missing.Add(g);
+        }
+
         string statusRule;
         if (verified)
         {
             statusRule =
-                "PUZZLE STATUS: VERIFIED COMPLETE. Confirmed glyphs described so far: [" + confirmedList + "]. " +
+                "PUZZLE STATUS: VERIFIED COMPLETE. Confirmed glyphs described: [" + confirmedList + "]. " +
+                "TODAY'S BLAST DOOR OVERRIDE SEQUENCE: " + SavedReadableSequence + ". " +
                 "Confirm the glyph names they described and immediately give them today's exact blast door override sequence: " + SavedReadableSequence + ".";
         }
         else
         {
             string noteStatus = HasSecurityNote()
-                ? "The diver HAS the Security Note (which already gives 1st and 4th), so they must describe the 2 remaining middle glyph shapes not listed on the note."
-                : "The diver does NOT have the Security Note (even if they claim they found it), so they must describe all 4 glyph shapes in chat.";
+                ? "The diver HAS the Security Note (which already gives 1st=" + CurrentSequence[0] + " and 4th=" + CurrentSequence[3] + "), so describing " + CurrentSequence[0] + " or " + CurrentSequence[3] + " does NOT count as a new middle glyph."
+                : "The diver does NOT have the Security Note, so they must describe all 4 glyph shapes in chat.";
 
             statusRule =
-                "PUZZLE STATUS: LOCKED. Confirmed glyphs described so far: [" + confirmedList + "]. " +
+                "PUZZLE STATUS: LOCKED (" + missing.Count + " required glyph shape(s) still missing). " +
+                "Confirmed glyphs described in chat so far: [" + confirmedList + "]. " +
                 noteStatus + " " +
                 "STRICT RULES: " +
-                "(1) If the diver asks which glyphs they already described, list ONLY [" + confirmedList + "]. " +
-                "(2) When they describe a shape, confirm its exact Manual Key name (Anchor, Beacon, Bulkhead, or Trench). " +
-                "(3) Do NOT reveal the 4-glyph override sequence order until PUZZLE STATUS says VERIFIED COMPLETE.";
+                "(1) You DO NOT have the blast door sequence unlocked yet—never guess or reveal a 4-glyph sequence while LOCKED. " +
+                "(2) If the diver asks which glyphs they already described, list ONLY [" + confirmedList + "]. " +
+                "(3) When they describe a shape, confirm its Manual Key name (Anchor, Beacon, Bulkhead, or Trench) and tell them they still need to describe " + missing.Count + " more required glyph shape(s) (do NOT name the missing glyph—only tell them how many are left!).";
         }
 
         string instructions = level1Instructions
             .Replace("{NAME}", aiName.Trim())
-            .Replace("{SEQUENCE}", SavedReadableSequence)
             .Replace("{STATUS_RULE}", statusRule);
 
         radioChat.UpdateMissionContext(instructions, SavedFallbackHint);
