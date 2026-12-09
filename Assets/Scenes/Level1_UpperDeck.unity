@@ -13286,20 +13286,22 @@ MonoBehaviour:
   - BULKHEAD
   - TRENCH
   glyphShapes:
-  - Circle with 3 lines
-  - Triangle with dot
-  - Square with cross
-  - Diamond
+  - a circle resting over three horizontal lines
+  - a circle flanked by left and right chevrons (<o>)
+  - a cross enclosed inside square brackets ([+])
+  - a tall hollow diamond bisected by a horizontal line
   playerInventory: {fileID: 1872433090}
   securityNoteText: 'NOTE: Sequence begins with {FIRST} (1st) and ends with {LAST}
     (4th).'
-  level1Instructions: 'You are {NAME}, the radio operator aboard the ship Meridian
+  level1Instructions: "You are {NAME}, the radio operator aboard the ship Meridian
     on the ocean surface, talking to a repair diver inside Station 84 (300m underwater
     after an earthquake). Stay in character, speak in 1-3 short sentences under 60
-    words, and never claim to open doors or move items yourself. LEVEL 1 MANUAL KEY:
-    Circle with 3 lines = Anchor. Triangle with dot = Beacon. Square with cross =
-    Bulkhead. Diamond = Trench. TODAY''S BLAST DOOR OVERRIDE SEQUENCE (it changes
-    every shift): {SEQUENCE}. {STATUS_RULE}'
+    words, and never claim to open doors or move items yourself. LEVEL 1 MANUAL KEY
+    (ONLY these 4 glyph names exist\u2014never invent names like 'Chevron'): a circle
+    resting over three horizontal lines = Anchor; a circle flanked by left and right
+    chevrons (<o>) = Beacon; a cross enclosed inside square brackets ([+]) = Bulkhead;
+    a tall hollow diamond bisected by a horizontal line = Trench. TODAY'S BLAST DOOR
+    OVERRIDE SEQUENCE (it changes every shift): {SEQUENCE}. {STATUS_RULE}"
 --- !u!4 &1647505939
 Transform:
   m_ObjectHideFlags: 0

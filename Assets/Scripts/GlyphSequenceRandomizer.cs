@@ -17,7 +17,12 @@ public class GlyphSequenceRandomizer : MonoBehaviour
 
     [Header("Glyphs (names must match the keypad buttons)")]
     [SerializeField] private string[] glyphNames = { "ANCHOR", "BEACON", "BULKHEAD", "TRENCH" };
-    [SerializeField] private string[] glyphShapes = { "Circle with 3 lines", "Triangle with dot", "Square with cross", "Diamond" };
+    [SerializeField] private string[] glyphShapes = {
+        "a circle resting over three horizontal lines",
+        "a circle flanked by left and right chevrons (<o>)",
+        "a cross enclosed inside square brackets ([+])",
+        "a tall hollow diamond bisected by a horizontal line"
+    };
 
     [Header("Security note hint (rewritten to match this run's code; found automatically if empty)")]
     [SerializeField] private PlayerInventory playerInventory;
@@ -32,7 +37,11 @@ public class GlyphSequenceRandomizer : MonoBehaviour
     private string level1Instructions =
         "You are {NAME}, the radio operator aboard the ship Meridian on the ocean surface, talking to a repair diver inside Station 84 (300m underwater after an earthquake). " +
         "Stay in character, speak in 1-3 short sentences under 60 words, and never claim to open doors or move items yourself. " +
-        "LEVEL 1 MANUAL KEY: Circle with 3 lines = Anchor. Triangle with dot = Beacon. Square with cross = Bulkhead. Diamond = Trench. " +
+        "LEVEL 1 MANUAL KEY (ONLY these 4 glyph names exist—never invent names like 'Chevron'): " +
+        "a circle resting over three horizontal lines = Anchor; " +
+        "a circle flanked by left and right chevrons (<o>) = Beacon; " +
+        "a cross enclosed inside square brackets ([+]) = Bulkhead; " +
+        "a tall hollow diamond bisected by a horizontal line = Trench. " +
         "TODAY'S BLAST DOOR OVERRIDE SEQUENCE (it changes every shift): {SEQUENCE}. " +
         "{STATUS_RULE}";
 
@@ -120,20 +129,20 @@ public class GlyphSequenceRandomizer : MonoBehaviour
     {
         string msg = playerMessage.ToLowerInvariant();
 
-        // ANCHOR: "circle intersected by 3 horizontal lines" / "circle with 3 lines"
-        if (msg.Contains("circle") || msg.Contains("3 line") || msg.Contains("three line") || msg.Contains("horizontal line"))
+        // ANCHOR: "a circle resting over three horizontal lines"
+        if (msg.Contains("three horizontal") || msg.Contains("3 horizontal") || msg.Contains("three line") || msg.Contains("3 line") || msg.Contains("resting over"))
             describedGlyphs.Add("ANCHOR");
 
-        // BEACON: "triangle with a dot"
-        if (msg.Contains("triangle") || msg.Contains("dot"))
+        // BEACON: "a circle flanked by left and right chevrons (<o>)"
+        if (msg.Contains("chevron") || msg.Contains("flanked") || msg.Contains("<o>") || msg.Contains("<0>"))
             describedGlyphs.Add("BEACON");
 
-        // BULKHEAD: "square with cross" / "square with an x"
-        if (msg.Contains("square") || msg.Contains("cross") || msg.Contains(" x ") || msg.Contains("an x"))
+        // BULKHEAD: "a cross enclosed inside square brackets ([+])"
+        if (msg.Contains("cross") || msg.Contains("bracket") || msg.Contains("square") || msg.Contains("[+]"))
             describedGlyphs.Add("BULKHEAD");
 
-        // TRENCH: "hollow diamond bisected by a horizontal line"
-        if (msg.Contains("diamond") || msg.Contains("bisected"))
+        // TRENCH: "a tall hollow diamond bisected by a horizontal line"
+        if (msg.Contains("diamond") || msg.Contains("bisected") || msg.Contains("hollow"))
             describedGlyphs.Add("TRENCH");
 
         // Immediately refresh the AI system prompt so the very next Ollama reply knows the updated state.
@@ -183,24 +192,30 @@ public class GlyphSequenceRandomizer : MonoBehaviour
         string aiName = PlayerPrefs.GetString(MainMenu.OperatorNameKey, "Ops");
         if (string.IsNullOrWhiteSpace(aiName)) aiName = "Ops";
 
+        string confirmedList = describedGlyphs.Count > 0
+            ? string.Join(", ", describedGlyphs)
+            : "none yet";
+
         string statusRule;
         if (verified)
         {
             statusRule =
-                "PUZZLE STATUS: VERIFIED COMPLETE. The diver has accurately described all required glyph shapes. " +
+                "PUZZLE STATUS: VERIFIED COMPLETE. Confirmed glyphs described so far: [" + confirmedList + "]. " +
                 "Confirm the glyph names they described and immediately give them today's exact blast door override sequence: " + SavedReadableSequence + ".";
         }
         else
         {
             string noteStatus = HasSecurityNote()
-                ? "The diver HAS the Security Note (which already gives 1st and 4th), so they still need to describe the 2 remaining middle glyph shapes not listed on the note."
+                ? "The diver HAS the Security Note (which already gives 1st and 4th), so they must describe the 2 remaining middle glyph shapes not listed on the note."
                 : "The diver does NOT have the Security Note (even if they claim they found it), so they must describe all 4 glyph shapes in chat.";
 
             statusRule =
-                "PUZZLE STATUS: LOCKED (" + describedGlyphs.Count + "/4 glyph shapes described so far). " +
+                "PUZZLE STATUS: LOCKED. Confirmed glyphs described so far: [" + confirmedList + "]. " +
                 noteStatus + " " +
-                "STRICT RULE: Do NOT reveal the blast door override sequence yet under any circumstances. " +
-                "If they described any valid shapes, briefly confirm the glyph names for those shapes, and tell them to describe the remaining glyph shapes before you can release the full override sequence.";
+                "STRICT RULES: " +
+                "(1) If the diver asks which glyphs they already described, list ONLY [" + confirmedList + "]. " +
+                "(2) When they describe a shape, confirm its exact Manual Key name (Anchor, Beacon, Bulkhead, or Trench). " +
+                "(3) Do NOT reveal the 4-glyph override sequence order until PUZZLE STATUS says VERIFIED COMPLETE.";
         }
 
         string instructions = level1Instructions
@@ -277,8 +292,12 @@ public class GlyphSequenceRandomizer : MonoBehaviour
         // Wait one frame so the radio finishes its own setup first, then send it the new sequence.
         yield return null;
 
-        string level2extraContext = 
-            $"LEVEL 1 MANUAL KEY: Circle with 3 lines = Anchor. Triangle with dot = Beacon. Square with cross = Bulkhead. Diamond = Trench. " +
+        string level2extraContext =
+            $"LEVEL 1 MANUAL KEY: " +
+            $"a circle resting over three horizontal lines = Anchor; " +
+            $"a circle flanked by left and right chevrons (<o>) = Beacon; " +
+            $"a cross enclosed inside square brackets ([+]) = Bulkhead; " +
+            $"a tall hollow diamond bisected by a horizontal line = Trench. " +
             $"TODAY'S BLAST DOOR OVERRIDE SEQUENCE (carried over from Upper Deck): {SavedReadableSequence}. " +
             $"If the diver asks for the blast door glyph code or sequence, give them this exact sequence directly since they already solved it in the Upper Deck.";
 
