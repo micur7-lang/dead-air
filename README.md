@@ -7,12 +7,12 @@
 ## Team Members & AI-Use Disclosure
 
 * **Team Members:**
-  * **Amit Bhattaria**
+  * **Amit Bhattarai**
   * **Michael Curbeam**
 
 * **AI-Use Disclosure:**
   * **In-Game Runtime AI:** The game uses a local Large Language Model (`llama3.2:3b`) served via **Ollama** (`http://127.0.0.1:11434/api/chat`) to power real-time, context-aware radio conversations with the surface operator (`OllamaNPCChat.cs`).
-  * **Development Assistance:** Generative AI (ChatGPT / Gemini) was used during development to adapt the Lab 5.1 provided `OllamaNPCChat.cs` template script for multi-level mission prompts, dynamic player-alignment tracking for the Level 1 ending choice, and our general game design. It was also used for level-design troubleshooting and implementing new concepts such as mouse locking/unlocking, interacting with objects, and mouse sensitivity manipulation. All AI help was reviewed and playtested by us.
+  * **Development Assistance:** Generative AI (ChatGPT / Gemini / Claude) was used during development to adapt the Lab 5.1 provided `OllamaNPCChat.cs` template script for multi-level mission prompts, dynamic player-alignment tracking for the Level 1 ending choice, and our general game design. It was also used for level-design troubleshooting, implementing new concepts such as mouse locking/unlocking, interacting with objects, and mouse sensitivity manipulation, and README formatting. All AI help was reviewed and playtested by us.
 
 ---
 
