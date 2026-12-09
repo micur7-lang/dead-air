@@ -71,10 +71,10 @@
    * Press **`T`** and describe the glyph symbols (and/or the hint note text) to **Ops**, then press **`Enter`**.
    * Ops will cross-reference the Station 84 emergency manual and give you the four-symbol sequence (It's random every time you play and displayed in the console for playtesting):
    **Glyph Symbols:**
-     1. **Anchor** *(Circle with 3 lines)*
-     2. **Beacon** *(Triangle with dot)*
-     3. **Bulkhead** *(Square with cross)*
-     4. **Trench** *(Diamond)*
+     1. **Anchor** *(Circle resting over three horizontal lines)*
+     2. **Beacon** *(Circle flanked by left and right chevrons `<o>`)*
+     3. **Bulkhead** *(Cross enclosed inside square brackets `[+]`)*
+     4. **Trench** *(Tall hollow diamond bisected by a horizontal line)*
    * *(If Ollama is offline, the radio automatically displays the cached manual backup of the exact sequence.)*
 3. **Unlock the Blast Door & Make Your Choice:**
    * Interact (`E`) with the Blast Door controls and enter the 4-symbol sequence.
