@@ -49,11 +49,10 @@ public class ValvePuzzle : MonoBehaviour
     [TextArea(5, 12)]
     [SerializeField]
     private string level2Instructions =
-        "You are the radio operator aboard the ship Meridian on the ocean surface, talking to a repair diver " +
+        "You are {NAME}, the radio operator aboard the ship Meridian on the ocean surface, talking to a repair diver " +
         "in the flooded Lower Deck of Station 84, 300m underwater after an earthquake. The diver is in the Pump Room. " +
-        "You are urgent, brief and worried about the flooding. Speak in 1-3 short sentences under 50 words. " +
-        "Stay in character and never claim to turn valves or open doors yourself. " +
-        "You cannot see the gauges. If the diver has not told you the readings yet, ask them to read gauges A, B, C and D.";
+        "You are urgent, brief and worried about the flooding. Speak in 1-2 short sentences under 45 words. " +
+        "Stay in character and never claim to turn valves or open doors yourself.";
 
     [Header("Events (hook up doors, sounds, lights here)")]
     public UnityEvent onValveTurned;
@@ -67,8 +66,16 @@ public class ValvePuzzle : MonoBehaviour
     public bool IsBusy { get; private set; }
 
     private static readonly string[] Letters = { "A", "B", "C", "D" };
+    private static ValvePuzzle activeInstance;
 
     private int missingHandleIndex = -1;
+    private bool playerReportedGauges = false;
+
+    private void Awake()
+    {
+        activeInstance = this;
+        playerReportedGauges = false;
+    }
 
     private void Start()
     {
@@ -100,6 +107,38 @@ public class ValvePuzzle : MonoBehaviour
         ResetPressures();
         UpdateGauges();
         UpdateRadio();
+    }
+
+// Called from OllamaNPCChat.SubmitMessage() when the player sends a message in chat.
+    public static void RegisterPlayerGaugeReport(string playerMessage)
+    {
+        if (activeInstance == null || string.IsNullOrWhiteSpace(playerMessage)) return;
+
+        // Require at least two separate numbers (e.g., "65, 50, 25, 70") so mentioning
+        // "valve B" or "handle" alone does NOT unlock the gauge readings early.
+        int numberCount = 0;
+        bool inNumber = false;
+        foreach (char c in playerMessage)
+        {
+            if (char.IsDigit(c))
+            {
+                if (!inNumber)
+                {
+                    numberCount++;
+                    inNumber = true;
+                }
+            }
+            else
+            {
+                inNumber = false;
+            }
+        }
+
+        if (numberCount >= 2)
+        {
+            activeInstance.playerReportedGauges = true;
+            activeInstance.UpdateRadio();
+        }
     }
 
     // Called by ValveStation when the player presses [E] on a valve.
@@ -193,6 +232,23 @@ public class ValvePuzzle : MonoBehaviour
         if (index == 0 && state[3] >= dLimitForA)
             return "A was turned while D read " + dLimitForA + " or more";
         return null;
+    }
+
+    private string GetSafeReason(int[] state, int valveIndex)
+    {
+        switch (valveIndex)
+        {
+            case 0:
+                return "D is " + state[3] + " (below " + dLimitForA + ") and A is " + state[0] + " (" + burstLimit + " or under)";
+            case 1:
+                return "B is " + state[1] + " (" + burstLimit + " or under) and has no inter-valve lock";
+            case 2:
+                return "B is " + state[1] + " (" + bLimitForC + " or under) and C is " + state[2] + " (" + burstLimit + " or under)";
+            case 3:
+                return "D is " + state[3] + " (at or under the " + burstLimit + " burst limit) and venting D lowers it below " + dLimitForA + " so A becomes safe";
+            default:
+                return "all pressure limits are clear";
+        }
     }
 
     private int[] Turn(int[] state, int index)
@@ -290,6 +346,11 @@ public class ValvePuzzle : MonoBehaviour
     private void UpdateRadio()
     {
         if (radioChat == null) return;
+
+        // Apply alignment first so the live valve command stays at the end of the prompt
+        if (PlayerPrefs.HasKey(OllamaNPCChat.AlignmentKey))
+            radioChat.SetOperatorAlignment(PlayerPrefs.GetInt(OllamaNPCChat.AlignmentKey, 0) == 1);
+
         radioChat.UpdateMissionContext(BuildInstructions(), BuildFallbackHint());
     }
 
@@ -300,42 +361,56 @@ public class ValvePuzzle : MonoBehaviour
 
     private string BuildInstructions()
     {
-        var sb = new StringBuilder();
-        sb.Append(level2Instructions);
+        string aiName = PlayerPrefs.GetString(MainMenu.OperatorNameKey, "Ops");
+        if (string.IsNullOrWhiteSpace(aiName)) aiName = "Ops";
 
-        sb.Append(" PUMP MANUAL: The goal is to bring all four gauges A, B, C and D to ")
-          .Append(safeLevel).Append(" or lower so the pumps can drain the flooded corridor. ")
-          .Append("Turning a valve lowers it by ").Append(pressureDrop)
-          .Append(" and pushes ").Append(pressurePush).Append(" into the valve to its right (D vents outside). ")
-          .Append("SAFETY RULES: 1) Never turn a valve reading over ").Append(burstLimit).Append(". ")
-          .Append("2) Never turn C while B reads over ").Append(bLimitForC).Append(". ")
-          .Append("3) Never turn A while D reads ").Append(dLimitForA).Append(" or more. ")
-          .Append("Breaking a rule causes a pressure surge that resets the gauges and costs the diver oxygen. ");
+        var sb = new StringBuilder();
+        sb.Append(level2Instructions.Replace("{NAME}", aiName.Trim())).Append(" ");
 
         if (IsSolved)
         {
-            sb.Append("STATUS: The valve puzzle is SOLVED. The pumps are running and the corridor is draining. ")
-              .Append("Tell the diver to move through the corridor toward the Final Chamber.");
+            bool toldTruth = PlayerPrefs.GetInt(OllamaNPCChat.AlignmentKey, 0) == 1;
+            sb.Append("STATUS: SOLVED. The pumps are running and the corridor is draining. ")
+              .Append("NEXT OBJECTIVE: Tell the diver to head down the corridor to the Final Chamber lab door. ")
+              .Append("If the diver asks about the Medical Override Code or locked lab door, tell them to search the side rooms and flooded offices off the Pump Room corridor for the written Medical Override Code note/file (which automatically logs into their notebook), then return to the Final Chamber keypad. ");
+
+            if (toldTruth)
+                sb.Append("STANCE: Because the diver told you the truth earlier, insist on saving Dr. Okafor's life over the company research data.");
+            else
+                sb.Append("STANCE: Because the diver hid the truth earlier, insist on securing the company research data over Dr. Okafor.");
+
+            return sb.ToString();
+        }
+
+        if (!playerReportedGauges)
+        {
+            if (HandleStillMissing())
+            {
+                string letter = Letters[missingHandleIndex];
+                sb.Append($"If the diver says Valve {letter} is missing its handle, tell them to find the spare red handle in the side corridors and attach it. ");
+            }
+            sb.Append("You CANNOT see the gauge numbers yet. Ask the diver to read all four gauge numbers (A, B, C, and D) to you before giving any valve turn order. Do NOT guess any gauge numbers.");
             return sb.ToString();
         }
 
         if (HandleStillMissing())
         {
             string letter = Letters[missingHandleIndex];
-            sb.Append($" IMPORTANT: Valve {letter} is currently missing its handle. It came loose during the earthquake and is lying somewhere in the level. ")
-              .Append($"If the diver needs to turn Valve {letter} (or says Valve {letter} has no handle), ")
-              .Append("tell them to search the side corridors off the main room for the spare red valve handle and attach it first.");
+            sb.Append($"NOTE: Valve {letter} still needs its spare red handle from the side corridors attached before it can be turned. ");
         }
 
         List<int> solution = FindSolution(pressures);
-        string nextValve = solution != null && solution.Count > 0 ? Letters[solution[0]] : "none";
+        if (solution != null && solution.Count > 0)
+        {
+            int nextIdx = solution[0];
+            string nextValve = Letters[nextIdx];
+            string reason = GetSafeReason(pressures, nextIdx);
 
-        sb.Append("LIVE GAUGE DATA (for checking only, do not read these out before the diver reports them): ")
-          .Append(GaugeReadout()).Append(". ")
-          .Append("SAFEST NEXT VALVE: ").Append(nextValve).Append(". ")
-          .Append("LAST EVENT: ").Append(lastEvent).Append(" ")
-          .Append("When the diver reports the readings, tell them to turn valve ").Append(nextValve)
-          .Append(" next and briefly say which rule makes it safe. Give only one valve at a time.");
+            sb.Append("LIVE GAUGES: ").Append(GaugeReadout()).Append(" (goal: all <= ").Append(safeLevel).Append("). ")
+              .Append("Do NOT say any gauge is stable unless it is <= ").Append(safeLevel).Append(". ")
+              .Append("REQUIRED REPLY: Tell the diver to turn ONLY Valve ").Append(nextValve)
+              .Append(" next because ").Append(reason).Append(". Mention no other valve.");
+        }
 
         return sb.ToString();
     }
@@ -350,7 +425,7 @@ public class ValvePuzzle : MonoBehaviour
         string nextValve = solution != null && solution.Count > 0 ? Letters[solution[0]] : "?";
 
         string handleNote = HandleStillMissing()
-            ? " Valve " + Letters[missingHandleIndex] + " is missing its handle: find it in the Pump Room and attach it."
+            ? " Valve " + Letters[missingHandleIndex] + " is missing its handle: find it in the side corridors and attach it."
             : "";
 
         return "[STATIC / OFFLINE MANUAL BACKUP] Gauges " + GaugeReadout() +

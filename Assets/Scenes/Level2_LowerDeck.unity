@@ -26468,13 +26468,12 @@ MonoBehaviour:
   dangerColor: {r: 1, g: 0.27450982, b: 0.21568628, a: 1}
   safeColor: {r: 0.43137255, g: 1, b: 0.74509805, a: 1}
   radioChat: {fileID: 0}
-  level2Instructions: You are the radio operator aboard the ship Meridian on the
-    ocean surface, talking to a repair diver in the flooded Lower Deck of Station
-    84, 300m underwater after an earthquake. The diver is in the Pump Room. You are
-    urgent, brief and worried about the flooding. Speak in 1-3 short sentences under
-    50 words. Stay in character and never claim to turn valves or open doors yourself.
-    You cannot see the gauges. If the diver has not told you the readings yet, ask
-    them to read gauges A, B, C and D.
+  level2Instructions: You are {NAME}, the radio operator aboard the ship Meridian
+    on the ocean surface, talking to a repair diver in the flooded Lower Deck of
+    Station 84, 300m underwater after an earthquake. The diver is in the Pump Room.
+    You are urgent, brief and worried about the flooding. Speak in 1-2 short sentences
+    under 45 words. Stay in character and never claim to turn valves or open doors
+    yourself.
   onValveTurned:
     m_PersistentCalls:
       m_Calls: []
@@ -37519,7 +37518,7 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 5070230272819985511}
   m_HandleRect: {fileID: 3857016974250042781}
   m_Direction: 2
-  m_Value: 1
+  m_Value: 0
   m_Size: 1
   m_NumberOfSteps: 0
   m_OnValueChanged:

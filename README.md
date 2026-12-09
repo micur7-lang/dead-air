@@ -123,7 +123,9 @@
   * `SetOperatorName()` personalizes the system prompt and radio header (`RADIO · CHANNEL 7 // <NAME>`) using the name entered on the Start Screen (`PlayerPrefs`).
   * `SetOperatorAlignment()` appends behavioral directives depending on whether the player told Ops the truth about the director's earthquake log (protective of survivors vs. loyal to company data).
   * `UpdateMissionContext()` and `AppendMissionContext()` swap the system instructions between Level 1 (glyph manual) and Level 2 (valve puzzle + missing handle in the side corridors).
-* **Code-Side Puzzle Verification (`GlyphSequenceRandomizer.cs`):** Tracks which glyphs the player has accurately described in chat (`RegisterPlayerChatDescription()`) and checks `PlayerInventory` for the Security Note before dynamically flipping the injected `{STATUS_RULE}` from `PUZZLE STATUS: LOCKED` to `PUZZLE STATUS: VERIFIED COMPLETE`— preventing the AI from leaking the randomized blast door code early or being manipulated by false claims, such as "I have the note".
+* **Code-Side Puzzle Verification & Pathfinding (`GlyphSequenceRandomizer.cs` & `ValvePuzzle.cs`):**
+  - **Level 1 (`GlyphSequenceRandomizer.cs`):** Tracks which glyphs the player has accurately described in chat (`RegisterPlayerChatDescription()`) and checks `PlayerInventory` for the Security Note before dynamically flipping `{STATUS_RULE}` from `PUZZLE STATUS: LOCKED` to `PUZZLE STATUS: VERIFIED COMPLETE`— preventing the AI from leaking the randomized blast door code early.
+  - **Level 2 (`ValvePuzzle.cs`):** Gates live gauge telemetry behind `RegisterPlayerGaugeReport()` until the player actually reads and reports at least two gauge numbers in chat, and runs a Breadth-First Search (`FindSolution()`) across valid pressure states to compute the shortest safe valve sequence (`B → C → D → A → D`) and inject the exact next safe valve into the operator's prompt.
 
 ### Offline Fallback System (No Soft-Locks)
 * To guarantee the game remains 100% playable even if Ollama is not installed, not running, returns an empty response, or fails JSON parsing, `OllamaNPCChat.cs` implements an automatic **`offlineFallbackHint`** system:

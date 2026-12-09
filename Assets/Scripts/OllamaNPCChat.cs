@@ -243,9 +243,13 @@ public class OllamaNPCChat : MonoBehaviour
         chatPanel.SetActive(true);
         if (playerController != null) playerController.enabled = false;
         StartCoroutine(FocusInputNextFrame());
-
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+        
         playerInput.Select();
         playerInput.ActivateInputField();
+
+        
     }
 
     // Waits one frame for ChatPanel to enable so TMP_InputField reliably captures typing.
@@ -266,6 +270,8 @@ public class OllamaNPCChat : MonoBehaviour
         if (playerInput != null) playerInput.DeactivateInputField();
         chatPanel.SetActive(false);
         if (playerController != null) playerController.enabled = true;
+        Cursor.lockState = CursorLockMode.Locked;
+        Cursor.visible = false;
     }
 
     // Automatically forgets the conversation and resets the transcript on New Game or Game Over.
@@ -300,6 +306,9 @@ public class OllamaNPCChat : MonoBehaviour
         // Checks if the player's message describes any glyph shapes and updates the AI's lock/unlock rule before sending the request to Ollama.
         // Ultimately, this allows the AI to respond with the correct blast door sequence based on the player's correct description of the glyphs.
         GlyphSequenceRandomizer.RegisterPlayerChatDescription(playerMessage);
+
+        // Checks if the player has reported the current gauge readings to the operator and updates the AI's knowledge of the gauges before sending the request to Ollama.
+        ValvePuzzle.RegisterPlayerGaugeReport(playerMessage);
 
         // A coroutine can wait for the web request without freezing the game.
         StartCoroutine(RequestReply(playerMessage));
