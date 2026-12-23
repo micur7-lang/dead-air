@@ -1,4 +1,4 @@
-# Dead Air
+# Dead Air - An AI-Driven First-Person Sci-Fi Puzzle Game
 
 **Dead Air** is a first-person sci-fi underwater survival and puzzle game set 300 meters below the ocean surface inside **Station 84** following a major earthquake. As a repair diver running low on oxygen, you communicate over Channel 7 radio with **Ops (or a customizable operator name)** (an AI-powered radio operator aboard the surface vessel *Meridian*) to decode emergency manuals, stabilize flooded pump systems, and decide the fate of Station 84's surviving crew and research data.
 
